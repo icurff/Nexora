@@ -1,4 +1,0 @@
-interface:
-  display_name: 'Nexora Docker & Supabase'
-  short_description: 'Configure Nexora containers and hosted Supabase'
-  default_prompt: 'Use $nexora-docker-postgres to address the current Nexora Docker or Supabase configuration task.'
