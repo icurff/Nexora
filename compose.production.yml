@@ -1,0 +1,58 @@
+name: nexora-production
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?Set POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  ai:
+    image: ${IMAGE_PREFIX:?Set IMAGE_PREFIX}-ai:${IMAGE_TAG:?Set IMAGE_TAG}
+    restart: unless-stopped
+    volumes:
+      - type: bind
+        source: ${AI_MODEL_PATH:?Set AI_MODEL_PATH to the absolute model directory}
+        target: /model
+        read_only: true
+        bind:
+          create_host_path: false
+
+  backend:
+    image: ${IMAGE_PREFIX:?Set IMAGE_PREFIX}-backend:${IMAGE_TAG:?Set IMAGE_TAG}
+    restart: unless-stopped
+    env_file:
+      - path: .env.production
+        required: true
+    environment:
+      PORT: 3000
+      AI_SERVICE_URL: http://ai:8000
+      NODE_ENV: production
+      DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL}
+      AUTH_ACCESS_SECRET: ${AUTH_ACCESS_SECRET:?Set AUTH_ACCESS_SECRET}
+      AUTH_REFRESH_SECRET: ${AUTH_REFRESH_SECRET:?Set AUTH_REFRESH_SECRET}
+      COOKIE_SECURE: 'true'
+      FRONTEND_URL: https://icurff.qzz.io
+    depends_on:
+      - postgres
+
+  frontend:
+    image: ${IMAGE_PREFIX:?Set IMAGE_PREFIX}-frontend:${IMAGE_TAG:?Set IMAGE_TAG}
+    restart: unless-stopped
+    ports:
+      - '80:80'
+      - '443:443'
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - backend
+
+volumes:
+  postgres_data:
+  caddy_data:
+  caddy_config:
