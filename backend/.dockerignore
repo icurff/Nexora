@@ -6,3 +6,7 @@ src/generated
 .env
 .env.*
 !.env.example
+
+# Database backups must never enter a public image build.
+*.dump
+**/*.dump

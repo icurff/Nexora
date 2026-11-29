@@ -21,7 +21,7 @@ jobs:
           - app: backend
             target: runtime
           - app: frontend
-            target: development
+            target: production
 
     defaults:
       run:
@@ -41,4 +41,101 @@ jobs:
       - run: npm run typecheck
       - run: npm run build
 
-      # - run: docker build --target ${{ matrix.target }} -t nexora-${{ matrix.app }}:ci .
+      - run: npx vitest run --exclude '**/*.integration.spec.ts'
+        if: matrix.app == 'backend'
+      - run: docker build --target ${{ matrix.target }} -t nexora-${{ matrix.app }}:ci .
+
+  verify-ai:
+    name: Verify AI image
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build --target runtime -t nexora-ai:ci ./ai
+
+  publish:
+    name: Publish ${{ matrix.app }} image
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [verify, verify-ai]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - app: backend
+            target: runtime
+          - app: frontend
+            target: production
+          - app: ai
+            target: runtime
+    steps:
+      - uses: actions/checkout@v4
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build and push commit image
+        env:
+          REPOSITORY: ${{ github.repository }}
+          COMMIT_SHA: ${{ github.sha }}
+          APP: ${{ matrix.app }}
+          TARGET: ${{ matrix.target }}
+        run: |
+          set -eu
+          image="ghcr.io/${REPOSITORY,,}-$APP:$COMMIT_SHA"
+          docker build --platform linux/amd64 --target "$TARGET" \
+            --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.revision=$COMMIT_SHA" \
+            -t "$image" "./$APP"
+          docker push "$image"
+
+  deploy:
+    name: Deploy to EC2
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: publish
+    runs-on: ubuntu-latest
+    concurrency:
+      group: nexora-production
+      cancel-in-progress: false
+    environment:
+      name: production
+      url: https://icurff.qzz.io
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure SSH
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.EC2_SSH_PRIVATE_KEY }}
+        run: |
+          set -eu
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+      - name: Upload and deploy verified commit
+        env:
+          EC2_HOST: ${{ secrets.EC2_HOST }}
+          EC2_USER: ${{ secrets.EC2_USER }}
+          COMMIT_SHA: ${{ github.sha }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          set -eu
+          image_prefix="ghcr.io/${REPOSITORY,,}"
+          git archive --format=tar.gz -o /tmp/nexora-release.tar.gz "$COMMIT_SHA" -- compose.production.yml deploy.sh
+          scp -o StrictHostKeyChecking=accept-new /tmp/nexora-release.tar.gz "$EC2_USER@$EC2_HOST:/tmp/nexora-$COMMIT_SHA.tar.gz"
+          ssh -o StrictHostKeyChecking=accept-new "$EC2_USER@$EC2_HOST" "bash -s -- '$COMMIT_SHA' '$image_prefix'" <<'DEPLOY'
+          set -eu
+          sha="$1"
+          image_prefix="$2"
+          base="$HOME/nexora"
+          release="$base/releases/$sha"
+          test -f "$base/.env.production"
+          mkdir -p "$release"
+          tar -xzf "/tmp/nexora-$sha.tar.gz" -C "$release"
+          rm "/tmp/nexora-$sha.tar.gz"
+          ln -sfn "$base/.env.production" "$release/.env.production"
+          cd "$release"
+          bash deploy.sh "$image_prefix" "$sha"
+          DEPLOY
