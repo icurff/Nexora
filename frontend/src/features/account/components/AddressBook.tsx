@@ -12,6 +12,8 @@ import { useAddresses } from '../hooks/useAddresses';
 import { useAddressMutations } from '../hooks/useAddresses';
 import type { UserAddress } from '../services/address-api';
 import { Notice } from '../../auth/components/Notice';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
 
 const LOCATION_URL =
   'https://raw.githubusercontent.com/thanglequoc/vietnamese-provinces-database/master/json/vn_only_simplified_json_generated_data_vn_units.json';
@@ -35,6 +37,12 @@ const emptyForm: AddressForm = {
   addressLine: '',
   isDefault: false,
 };
+
+const inputClass =
+  'h-10 w-full rounded-md border border-line-strong bg-white px-3 text-sm text-ink-800 outline-none transition-colors placeholder:text-ink-300 focus-visible:border-primary-200 focus-visible:ring-3 focus-visible:ring-primary-100 disabled:cursor-not-allowed disabled:bg-surface-2 disabled:text-ink-400';
+
+const retryButtonClass =
+  'font-semibold underline underline-offset-2 hover:text-primary-700';
 
 function normalize(value: string) {
   return value
@@ -119,7 +127,7 @@ function LocationSelect({
   }
 
   return (
-    <div className="location-select">
+    <div className="relative">
       <input
         role="combobox"
         aria-label={placeholder}
@@ -144,9 +152,14 @@ function LocationSelect({
           setOpen(true);
         }}
         onKeyDown={onKeyDown}
+        className={inputClass}
       />
       {open && !disabled ? (
-        <ul id={listId} role="listbox" className="location-options">
+        <ul
+          id={listId}
+          role="listbox"
+          className="absolute z-20 mt-1.5 max-h-60 w-full overflow-y-auto rounded-md border border-line bg-white py-1 shadow-md"
+        >
           {matches.length ? (
             matches.map((option, index) => (
               <li
@@ -161,13 +174,17 @@ function LocationSelect({
                   setSearch('');
                   setOpen(false);
                 }}
-                className={active === index ? 'active' : ''}
+                className={`w-full px-3 py-2 text-left text-sm ${
+                  active === index
+                    ? 'bg-primary-50 text-primary-700'
+                    : 'text-ink-700 hover:bg-surface-2'
+                }`}
               >
                 {option.label}
               </li>
             ))
           ) : (
-            <li className="location-empty">No results found</li>
+            <li className="px-3 py-2 text-sm text-ink-400">No results found</li>
           )}
         </ul>
       ) : null}
@@ -260,18 +277,23 @@ function AddressEditor({
   }
 
   return (
-    <form className="address-add-form" onSubmit={(event) => void submit(event)}>
-      <h3>{address ? 'Edit address' : 'Add a new address'}</h3>
+    <form
+      className="grid max-w-[520px] gap-4 pt-5"
+      onSubmit={(event) => void submit(event)}
+    >
+      <h3 className="text-base font-semibold text-ink-900">
+        {address ? 'Edit address' : 'Add a new address'}
+      </h3>
       {locationError ? (
         <Notice>
           {locationError}{' '}
-          <button type="button" onClick={retryLocations}>
+          <button type="button" className={retryButtonClass} onClick={retryLocations}>
             Try again
           </button>
         </Notice>
       ) : null}
       {loadingLocations ? (
-        <p role="status" className="address-loading">
+        <p role="status" className="text-sm text-ink-400">
           Loading provinces and wards…
         </p>
       ) : null}
@@ -280,9 +302,10 @@ function AddressEditor({
           The saved location is no longer available. Please select it again.
         </Notice>
       ) : null}
-      <label>
-        Recipient
+      <label className="flex flex-col gap-1.5">
+        <span className="text-sm font-medium text-ink-700">Recipient</span>
         <input
+          className={inputClass}
           required
           maxLength={100}
           autoComplete="name"
@@ -290,9 +313,10 @@ function AddressEditor({
           onChange={(event) => set('recipientName', event.target.value)}
         />
       </label>
-      <label>
-        Phone number
+      <label className="flex flex-col gap-1.5">
+        <span className="text-sm font-medium text-ink-700">Phone number</span>
         <input
+          className={inputClass}
           required
           maxLength={16}
           type="tel"
@@ -301,8 +325,10 @@ function AddressEditor({
           onChange={(event) => set('recipientPhone', event.target.value)}
         />
       </label>
-      <label>
-        Province or city
+      <label className="flex flex-col gap-1.5">
+        <span className="text-sm font-medium text-ink-700">
+          Province or city
+        </span>
         <LocationSelect
           value={provinceCode}
           options={provinceOptions}
@@ -318,8 +344,10 @@ function AddressEditor({
           }}
         />
       </label>
-      <label>
-        Ward or commune
+      <label className="flex flex-col gap-1.5">
+        <span className="text-sm font-medium text-ink-700">
+          Ward or commune
+        </span>
         <LocationSelect
           value={wardCode}
           options={wardOptions}
@@ -333,9 +361,10 @@ function AddressEditor({
           }
         />
       </label>
-      <label>
-        Street address
+      <label className="flex flex-col gap-1.5">
+        <span className="text-sm font-medium text-ink-700">Street address</span>
         <input
+          className={inputClass}
           required
           maxLength={300}
           autoComplete="street-address"
@@ -344,29 +373,30 @@ function AddressEditor({
           onChange={(event) => set('addressLine', event.target.value)}
         />
       </label>
-      <label className="address-default-check">
+      <label className="flex items-center gap-2 text-sm font-medium text-ink-700">
         <input
           type="checkbox"
+          className="size-4 accent-primary-600"
           checked={form.isDefault}
           onChange={(event) => set('isDefault', event.target.checked)}
-        />{' '}
+        />
         Set as default address
       </label>
       {formError ? (
-        <p role="alert" className="address-form-error">
+        <p
+          role="alert"
+          className="rounded-md border border-danger-200 bg-danger-100/60 px-3.5 py-2.5 text-sm text-danger-700"
+        >
           {formError}
         </p>
       ) : null}
-      <div>
-        <button type="button" className="button-secondary" onClick={onCancel}>
+      <div className="flex justify-end gap-3">
+        <Button type="button" variant="secondary" onClick={onCancel}>
           Cancel
-        </button>
-        <button
-          className="button-primary"
-          disabled={saving || loadingLocations || Boolean(locationError)}
-        >
+        </Button>
+        <Button disabled={saving || loadingLocations || Boolean(locationError)}>
           {saving ? 'Saving…' : 'Save address'}
-        </button>
+        </Button>
       </div>
     </form>
   );
@@ -415,20 +445,30 @@ export function AddressBook() {
   }
 
   return (
-    <div className="account-panel">
-      <div className="account-panel-title">
+    <div className="rounded-xl border border-line bg-surface p-5 sm:p-6">
+      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-line pb-5">
         <div>
-          <span className="section-eyebrow">FASTER CHECKOUT</span>
-          <h2>Address book</h2>
-          <p>Manage your delivery addresses.</p>
+          <span className="text-xs font-bold tracking-[0.14em] text-primary-600 uppercase">
+            FASTER CHECKOUT
+          </span>
+          <h2 className="mt-1.5 text-xl font-bold tracking-tight text-ink-950">
+            Address book
+          </h2>
+          <p className="mt-1 text-sm text-ink-400">
+            Manage your delivery addresses.
+          </p>
         </div>
         {editing === undefined ? (
-          <button className="button-primary" onClick={() => setEditing(null)}>
+          <Button size="sm" onClick={() => setEditing(null)}>
             <Plus size={15} /> Add address
-          </button>
+          </Button>
         ) : null}
       </div>
-      {pageError ? <Notice>{pageError}</Notice> : null}
+      {pageError ? (
+        <div className="pt-5">
+          <Notice>{pageError}</Notice>
+        </div>
+      ) : null}
       {editing !== undefined ? (
         <AddressEditor
           key={`${editing?.id ?? 'new'}-${locations.data ? 'ready' : 'loading'}`}
@@ -447,56 +487,76 @@ export function AddressBook() {
         />
       ) : null}
       {addressesQuery.isLoading ? (
-        <p role="status" className="address-loading">
+        <p role="status" className="pt-5 text-sm text-ink-400">
           Loading address book…
         </p>
       ) : null}
       {addressesQuery.isError ? (
-        <Notice>
-          Unable to load the address book.{' '}
-          <button onClick={() => void addressesQuery.refetch()}>Try again</button>
-        </Notice>
+        <div className="pt-5">
+          <Notice>
+            Unable to load the address book.{' '}
+            <button
+              className={retryButtonClass}
+              onClick={() => void addressesQuery.refetch()}
+            >
+              Try again
+            </button>
+          </Notice>
+        </div>
       ) : null}
       {!addressesQuery.isLoading &&
       addressesQuery.isSuccess &&
       addresses.length === 0 &&
       editing === undefined ? (
-        <div className="address-empty">
-          <MapPin />
+        <div className="flex flex-col items-center gap-3 py-10 text-center text-sm text-ink-400">
+          <span className="grid size-12 place-items-center rounded-full bg-surface-2 text-ink-400">
+            <MapPin className="size-6" strokeWidth={1.5} />
+          </span>
           <p>You have no saved delivery addresses.</p>
-          <button className="button-primary" onClick={() => setEditing(null)}>
+          <Button size="sm" onClick={() => setEditing(null)}>
             <Plus size={15} /> Add address
-          </button>
+          </Button>
         </div>
       ) : null}
       {addresses.length ? (
-        <div className="saved-address-grid">
+        <div className="grid gap-4 pt-5 sm:grid-cols-2">
           {addresses.map((address) => (
             <article
-              className={`saved-address-card${address.isDefault ? ' primary' : ''}`}
+              className={`rounded-lg border p-4 ${
+                address.isDefault
+                  ? 'border-primary-200 bg-primary-50/40'
+                  : 'border-line bg-surface-2/50'
+              }`}
               key={address.id}
             >
-              <div className="saved-address-top">
-                <span>
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-500">
                   {address.isDefault ? (
                     <House size={16} />
                   ) : (
                     <MapPin size={16} />
-                  )}{' '}
+                  )}
                   {address.isDefault ? 'Delivery address' : 'Other address'}
                 </span>
-                {address.isDefault ? <em>DEFAULT</em> : null}
+                {address.isDefault ? (
+                  <Badge className="border-0 bg-primary-100 text-primary-700">
+                    DEFAULT
+                  </Badge>
+                ) : null}
               </div>
-              <strong>{address.recipientName}</strong>
-              <p>
+              <strong className="mt-3 block text-sm font-semibold text-ink-900">
+                {address.recipientName}
+              </strong>
+              <p className="mt-1 text-xs leading-relaxed text-ink-500">
                 {address.recipientPhone}
                 <br />
                 {address.addressLine}
                 <br />
                 {address.wardName}, {address.provinceName}
               </p>
-              <div>
+              <div className="mt-3 flex gap-3 border-t border-line pt-3">
                 <button
+                  className="inline-flex items-center gap-1 text-xs font-medium text-ink-500 transition-colors hover:text-primary-600 disabled:opacity-50"
                   onClick={() => {
                     setPageError('');
                     setEditing(address);
@@ -505,6 +565,7 @@ export function AddressBook() {
                   <Pencil size={13} /> Edit
                 </button>
                 <button
+                  className="inline-flex items-center gap-1 text-xs font-medium text-ink-500 transition-colors hover:text-danger-600 disabled:opacity-50"
                   disabled={mutations.remove.isPending}
                   onClick={() => void remove(address)}
                 >
@@ -512,6 +573,7 @@ export function AddressBook() {
                 </button>
                 {!address.isDefault ? (
                   <button
+                    className="inline-flex items-center gap-1 text-xs font-medium text-ink-500 transition-colors hover:text-primary-600 disabled:opacity-50"
                     disabled={mutations.setDefault.isPending}
                     onClick={() => void setDefault(address)}
                   >
@@ -543,59 +605,110 @@ export function CheckoutAddressPicker({
         ''));
 
   return (
-    <section className="checkout-panel">
-      <div className="panel-heading">
-        <span className="checkout-number">1</span>
-        <div>
-          <h2>Delivery address</h2>
-          <p>Choose the address for your order.</p>
+    <section className="rounded-xl border border-line bg-surface p-5">
+      <div className="flex items-start gap-3">
+        <span
+          aria-hidden="true"
+          className="grid size-7 shrink-0 place-items-center rounded-full bg-primary-50 text-xs font-bold text-primary-700"
+        >
+          1
+        </span>
+        <div className="min-w-0 flex-1">
+          <h2 className="text-base font-semibold text-ink-900">
+            Delivery address
+          </h2>
+          <p className="mt-0.5 text-xs text-ink-400">
+            Choose the address for your order.
+          </p>
         </div>
-        <Link className="text-link" to="/account?section=addresses">
+        <Link
+          className="shrink-0 text-sm font-semibold text-primary-600 transition-colors hover:underline"
+          to="/account?section=addresses"
+        >
           Manage
         </Link>
       </div>
-      {query.isLoading ? <p role="status">Loading addresses…</p> : null}
+      {query.isLoading ? (
+        <p role="status" className="mt-4 text-sm text-ink-400">
+          Loading addresses…
+        </p>
+      ) : null}
       {query.isError ? (
-        <p role="alert">
+        <p
+          role="alert"
+          className="mt-4 rounded-md border border-danger-200 bg-danger-100/60 px-3.5 py-2.5 text-sm text-danger-700"
+        >
           Unable to load addresses.{' '}
-          <button onClick={() => void query.refetch()}>Try again</button>
+          <button
+            className={retryButtonClass}
+            onClick={() => void query.refetch()}
+          >
+            Try again
+          </button>
         </p>
       ) : null}
       {query.isSuccess && addresses.length === 0 ? (
-        <div className="checkout-no-address">
-          <p>You have no saved delivery addresses.</p>
-          <Link className="button-secondary" to="/account?section=addresses">
-            Add address
-          </Link>
+        <div className="mt-4 rounded-lg border border-dashed border-line-strong bg-surface-2/50 px-4 py-6 text-center">
+          <p className="text-sm text-ink-500">
+            You have no saved delivery addresses.
+          </p>
+          <Button asChild variant="secondary" size="sm" className="mt-3">
+            <Link to="/account?section=addresses">Add address</Link>
+          </Button>
         </div>
       ) : null}
-      {addresses.map((address) => (
-        <label
-          className={`address-option${selectedId === address.id ? ' selected' : ''}`}
-          key={address.id}
-        >
-          <input
-            type="radio"
-            name="checkout-address"
-            value={address.id}
-            checked={selectedId === address.id}
-            onChange={() => {
-              setSelected(address.id);
-              onChange?.(address.id);
-            }}
-          />
-          <span className="address-radio" />
-          <span className="address-copy">
-            <strong>
-              {address.recipientName} · {address.recipientPhone}
-              {address.isDefault ? <em>Default</em> : null}
-            </strong>
-            <small>
-              {address.addressLine}, {address.wardName}, {address.provinceName}
-            </small>
-          </span>
-        </label>
-      ))}
+      {addresses.length ? (
+        <div className="mt-4 flex flex-col gap-3">
+          {addresses.map((address) => (
+            <label
+              className={`flex cursor-pointer items-start gap-3 rounded-lg border p-4 transition-colors ${
+                selectedId === address.id
+                  ? 'border-primary-600 bg-primary-50/50 ring-2 ring-primary-100'
+                  : 'border-line-strong bg-white hover:border-primary-200'
+              }`}
+              key={address.id}
+            >
+              <input
+                type="radio"
+                name="checkout-address"
+                value={address.id}
+                checked={selectedId === address.id}
+                onChange={() => {
+                  setSelected(address.id);
+                  onChange?.(address.id);
+                }}
+                className="sr-only"
+              />
+              <span
+                aria-hidden="true"
+                className={`mt-0.5 grid size-4.5 shrink-0 place-items-center rounded-full border-2 ${
+                  selectedId === address.id
+                    ? 'border-primary-600'
+                    : 'border-line-strong'
+                }`}
+              >
+                {selectedId === address.id ? (
+                  <span className="size-2.5 rounded-full bg-primary-600" />
+                ) : null}
+              </span>
+              <span className="min-w-0">
+                <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-semibold text-ink-900">
+                  {address.recipientName} · {address.recipientPhone}
+                  {address.isDefault ? (
+                    <span className="rounded bg-primary-100 px-1.5 py-0.5 text-[10px] font-bold text-primary-700 uppercase">
+                      Default
+                    </span>
+                  ) : null}
+                </span>
+                <small className="mt-1 block text-xs text-ink-500">
+                  {address.addressLine}, {address.wardName},{' '}
+                  {address.provinceName}
+                </small>
+              </span>
+            </label>
+          ))}
+        </div>
+      ) : null}
     </section>
   );
 }

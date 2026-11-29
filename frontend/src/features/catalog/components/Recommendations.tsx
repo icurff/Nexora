@@ -3,7 +3,7 @@ import { useAuth } from '../../auth/hooks/useAuth';
 import { apiClient, ApiClient } from '../../../services/api-client';
 import { storedAccessToken } from '../../auth/services/access-token';
 import { getPublicProduct } from '../services/public-catalog-api';
-import { CatalogProductGrid, SectionHeading } from './catalog-components';
+import { ProductCard, SectionHeading } from './catalog-components.js';
 
 type RecommendationItem = {
   productId: string;
@@ -71,7 +71,7 @@ export function Recommendations({
   });
   const hasAI = items.some((item) => item.source === 'lightgcn_session');
   return (
-    <section className="home-section" aria-label="Product recommendations">
+    <section className="mt-14 sm:mt-16" aria-label="Product recommendations">
       <SectionHeading
         title={
           surface === 'home'
@@ -86,62 +86,70 @@ export function Recommendations({
             : 'Discover related products and new arrivals at Nexora.'
         }
       />
-      {query.isPending ? <p role="status">Loading recommendations…</p> : null}
-      {query.isError || (!query.isPending && !items.length) ? (
-        <p role="status">
-          No recommendations are available right now. You can continue shopping.
+      {query.isPending ? (
+        <p role="status" className="mt-4 text-sm text-ink-400">
+          Loading recommendations…
         </p>
       ) : null}
-      <div className="recommendation-grid">
+      {query.isError || (!query.isPending && !items.length) ? (
+        <p role="status" className="mt-4 text-sm text-ink-400">
+          No recommendations are available right now. You can continue
+          shopping.
+        </p>
+      ) : null}
+      <div className="mt-6 grid grid-cols-2 gap-x-4 gap-y-8 lg:grid-cols-4">
         {items.map((item, index) => {
           const product = products[index]?.data;
           if (!product) return null;
+          const reasonLabel =
+            reasons[item.reason] ??
+            (item.source === 'lightgcn_session'
+              ? 'Ranked for your browsing session'
+              : 'Related product');
           return (
-            <div key={item.productId}>
-              <p className="product-category">
+            <div key={item.productId} className="min-w-0">
+              <p className="mb-2 line-clamp-1 text-xs font-medium text-ink-400">
                 {item.source === 'lightgcn_session' ? (
                   <>
-                    <strong>LightGCN</strong>
-                    {item.reason !== 'TRAINED_USER_PROFILE' && <br />}
+                    <span className="font-bold text-primary-600">
+                      AI · LightGCN
+                    </span>
+                    {reasonLabel ? <> · {reasonLabel}</> : null}
                   </>
-                ) : null}
-                {reasons[item.reason] ??
-                  (item.source === 'lightgcn_session'
-                    ? 'Ranked for your browsing session'
-                    : 'Related product')}
+                ) : (
+                  reasonLabel
+                )}
               </p>
-              <CatalogProductGrid
-                products={[
-                  {
-                    ...product,
-                    priceVnd: product.variants.length
-                      ? product.variants.reduce(
-                          (lowest, variant) =>
-                            BigInt(variant.priceVnd) < BigInt(lowest)
-                              ? variant.priceVnd
-                              : lowest,
-                          product.variants[0].priceVnd,
-                        )
-                      : product.priceVnd,
-                    available: product.variants.length
-                      ? product.variants.reduce(
-                          (sum, variant) => sum + variant.available,
-                          0,
-                        )
-                      : product.available,
-                    image:
-                      product.images.find((image) => image.isPrimary) ??
-                      product.images[0] ??
-                      null,
-                  },
-                ]}
+              <ProductCard
+                product={{
+                  ...product,
+                  priceVnd: product.variants.length
+                    ? product.variants.reduce(
+                        (lowest, variant) =>
+                          BigInt(variant.priceVnd) < BigInt(lowest)
+                            ? variant.priceVnd
+                            : lowest,
+                        product.variants[0].priceVnd,
+                      )
+                    : product.priceVnd,
+                  available: product.variants.length
+                    ? product.variants.reduce(
+                        (sum, variant) => sum + variant.available,
+                        0,
+                      )
+                    : product.available,
+                  image:
+                    product.images.find((image) => image.isPrimary) ??
+                    product.images[0] ??
+                    null,
+                }}
               />
             </div>
           );
         })}
       </div>
       {items.length > 0 && products.every((product) => product.isError) ? (
-        <p role="status">
+        <p role="status" className="mt-6 text-sm text-ink-400">
           Could not load recommended products. Please try again later.
         </p>
       ) : null}

@@ -19,7 +19,11 @@
 
 .brand {
   display: inline-flex;
+  width: 92px;
+  height: 68px;
+  flex: 0 0 92px;
   align-items: center;
+  justify-content: center;
   gap: 10px;
   color: #17264a;
   font-size: 21px;
