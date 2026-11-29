@@ -7,6 +7,7 @@ import { CatalogModule } from './catalog/catalog.module.js';
 import { OrderModule } from './order/order.module.js';
 import { TrackingModule } from './tracking/tracking.module.js';
 import { RecommendationModule } from './recommendation/recommendation.module.js';
+import { ShoppingChatModule } from './shopping-chat/shopping-chat.module.js';
 
 @Module({
   imports: [
@@ -16,6 +17,7 @@ import { RecommendationModule } from './recommendation/recommendation.module.js'
     OrderModule,
     TrackingModule,
     RecommendationModule,
+    ShoppingChatModule,
   ],
   controllers: [AppController],
   providers: [AppService],

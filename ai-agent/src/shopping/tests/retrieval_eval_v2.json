@@ -1,0 +1,43 @@
+{
+  "collection": "shopping_products",
+  "snapshot": "backend/prisma/nexora_catalog500.dump",
+  "note": "Holdout set. Targets were chosen from different products than retrieval_eval_v1. Queries were written as Vietnamese need statements without copying the English product titles. No-result queries are reused from v1 because they depend on catalog coverage, not on the index version.",
+  "positive_queries": [
+    {"query": "vỏ gối bằng lụa tơ tằm tốt cho da và tóc", "english_query": "mulberry silk pillowcase good for hair and skin", "relevant_source_ids": ["24059"]},
+    {"query": "loa bluetooth di động chống nước mang đi biển", "english_query": "waterproof portable bluetooth speaker for the beach", "relevant_source_ids": ["369447"]},
+    {"query": "ba lô nhẹ có thể gấp gọn để đi phượt", "english_query": "lightweight packable backpack for hiking", "relevant_source_ids": ["17478"]},
+    {"query": "giày trượt patin có bánh phát sáng", "english_query": "roller skates with glowing light up wheels", "relevant_source_ids": ["290007"]},
+    {"query": "bình pha cà phê cold brew có lọc bằng inox", "english_query": "cold brew coffee maker with stainless steel filter", "relevant_source_ids": ["4982"]},
+    {"query": "bút kẻ chân mày và kẻ mắt hai đầu kèm theo", "english_query": "double ended eyebrow pencil and eyeliner pen", "relevant_source_ids": ["438412"]},
+    {"query": "tai nghe không dây dùng để xem tivi kèm trạm phát", "english_query": "wireless headphones for watching tv with transmitter dock", "relevant_source_ids": ["245818"]},
+    {"query": "máy tính xách tay giá rẻ màn hình 15.6 inch", "english_query": "budget 15.6 inch notebook laptop", "relevant_source_ids": ["385475"]},
+    {"query": "tất treo quà giáng sinh bằng nhung mềm thêu tên", "english_query": "soft plush christmas stockings personalized embroidered", "relevant_source_ids": ["382885"]},
+    {"query": "quần short yoga nữ cạp cao có túi đựng điện thoại", "english_query": "women high waisted yoga shorts with pockets", "relevant_source_ids": ["235966"]},
+    {"query": "bảng phấn mắt matte 5 màu để trang điểm", "english_query": "5 color matte eyeshadow palette", "relevant_source_ids": ["122604"]},
+    {"query": "hũ đựng tiền quyên góp đặt trên quầy thu ngân", "english_query": "charity donation coin collection box for counter", "relevant_source_ids": ["428928"]},
+    {"query": "móc treo xoay được dùng khi cắm trại", "english_query": "rotating folding hook hanger for camping", "relevant_source_ids": ["159822"]},
+    {"query": "kính hiển vi gắn vào điện thoại phóng đại 60 lần", "english_query": "60x microscope lens attachment for phone", "relevant_source_ids": ["190000"]}
+  ],
+  "no_result_queries": [
+    "Đặt lịch khám nha khoa vào chiều mai",
+    "Tìm học bổng du học Canada cho kỳ mùa thu",
+    "Có chuyến bay từ Hà Nội đi Tokyo vào tuần sau không",
+    "Tìm giúp dịch vụ sửa ống nước tại nhà",
+    "Tôi muốn đặt bàn nhà hàng món Việt cho bốn người",
+    "Tìm khách sạn ở Đà Nẵng gần biển",
+    "Có phòng khám da liễu nào mở cửa cuối tuần",
+    "Tìm việc làm bán thời gian ở quận 1",
+    "Đặt lịch cắt tóc nam vào cuối tuần",
+    "Tìm căn hộ cho thuê gần trường đại học",
+    "Có tuyến xe khách đi Đà Lạt tối thứ sáu không",
+    "Tôi muốn mua vé xem phim tối nay",
+    "Tìm thợ sửa máy lạnh đến nhà trong hôm nay",
+    "Cho tôi xem thực đơn của quán ăn gần đây",
+    "Tìm bác sĩ nhi khoa có thể tư vấn trực tuyến",
+    "Có lớp học tiếng Nhật giao tiếp vào buổi tối không",
+    "Tìm sân cầu lông còn giờ trống tối nay",
+    "Đặt lịch rửa xe ô tô gần nhà",
+    "Tìm tour du lịch Phú Quốc ba ngày hai đêm",
+    "Cần gọi xe công nghệ từ sân bay về trung tâm"
+  ]
+}

@@ -2,7 +2,7 @@
 
 A push to `main` runs CI. After verification, GitHub Actions builds three Linux AMD64 images and publishes them to GHCR using the full commit SHA as the image tag. EC2 pulls those exact images and runs Compose. Pull requests run CI without publishing or deploying. No Git version tag is needed. The commit SHA is also retained in the image revision label.
 
-Caddy serves `icurff.qzz.io` and proxies `/api/*` to backend. Backend calls the private AI container at `http://ai:8000`. PostgreSQL and Caddy data use persistent volumes. Model artifacts are mounted read-only from EC2 and are not published in the AI image.
+Caddy serves `icurff.qzz.io` and proxies `/api/*` to backend. Backend calls the private AI container at `http://ai:8000`. PostgreSQL, Redis and Caddy data use persistent volumes. Redis stores shopping-chat conversations and the shared cache. The shopping agent service is not built by CI or deployed yet, so chat requests return 503 until it is added to the workflow and `compose.production.yml`. Model artifacts are mounted read-only from EC2 and are not published in the AI image.
 
 ## One-time setup
 

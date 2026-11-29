@@ -1,11 +1,20 @@
-import { useState } from 'react';
-import { Heart, Menu, Search, ShoppingCart, UserRound, X } from 'lucide-react';
+import { useRef, useState } from 'react';
+import {
+  Heart,
+  ImagePlus,
+  Menu,
+  Search,
+  ShoppingCart,
+  UserRound,
+  X,
+} from 'lucide-react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useWishlist } from '../features/wishlist/wishlist-api';
 import type { ReactNode } from 'react';
 import { BrandLogo } from '../components/BrandLogo';
 import { useCart } from '../features/cart/hooks/useCart';
 import { useAuth } from '../features/auth/hooks/useAuth';
+import { ShoppingChatWidget } from '../features/shopping-chat/ShoppingChatWidget';
 
 const navLinks = [
   { to: '/products', label: 'Products' },
@@ -24,6 +33,7 @@ export function StoreHeader() {
   const [search, setSearch] = useState('');
   const [mobileOpen, setMobileOpen] = useState(false);
   const navigate = useNavigate();
+  const searchImageInputRef = useRef<HTMLInputElement>(null);
   const { user } = useAuth();
   const cartQuery = useCart();
   const cartCount = user
@@ -34,8 +44,27 @@ export function StoreHeader() {
     : 0;
   const wishlist = useWishlist();
   const wishlistCount = wishlist.data?.length ?? 0;
+
+  function chooseSearchImage(file?: File | null) {
+    if (
+      !file ||
+      !['image/jpeg', 'image/png', 'image/webp'].includes(file.type) ||
+      file.size > 5 * 1024 * 1024
+    )
+      return;
+    // An uploaded image starts the image search right away; the results page
+    // reads the image from router state and shows the preview thumbnail.
+    const previewUrl = URL.createObjectURL(file);
+    navigate('/search', {
+      state: { searchImage: file, previewUrl },
+    });
+    setSearch('');
+    setMobileOpen(false);
+  }
+
   function submitSearch(event: React.FormEvent) {
     event.preventDefault();
+    if (!search.trim()) return;
     navigate(`/search?q=${encodeURIComponent(search.trim())}`);
     setMobileOpen(false);
   }
@@ -50,8 +79,37 @@ export function StoreHeader() {
         placeholder="What are you looking for?"
         value={search}
         onChange={(event) => setSearch(event.target.value)}
+        onPaste={(event) => {
+          const file = Array.from(event.clipboardData?.files ?? []).find(
+            (item) => item.type.startsWith('image/'),
+          );
+          if (file) {
+            event.preventDefault();
+            chooseSearchImage(file);
+          }
+        }}
         className="min-w-0 flex-1 border-0 bg-transparent text-sm text-ink-800 outline-none placeholder:text-ink-300"
       />
+      <input
+        ref={searchImageInputRef}
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+        className="sr-only"
+        aria-label="Chọn ảnh để tìm kiếm"
+        onChange={(event) => {
+          chooseSearchImage(event.currentTarget.files?.[0]);
+          event.currentTarget.value = '';
+        }}
+      />
+      <button
+        type="button"
+        aria-label="Tìm bằng hình ảnh"
+        title="Tìm bằng hình ảnh (JPEG, PNG, WebP tối đa 5 MB)"
+        className="grid size-7 shrink-0 place-items-center rounded-full text-ink-400 transition-colors hover:bg-white hover:text-ink-700"
+        onClick={() => searchImageInputRef.current?.click()}
+      >
+        <ImagePlus className="size-4" />
+      </button>
     </form>
   );
   return (
@@ -95,9 +153,7 @@ export function StoreHeader() {
             className="relative hidden size-10 place-items-center rounded-full text-ink-500 transition-colors hover:bg-surface-2 hover:text-ink-900 sm:grid"
             to="/wishlist"
             aria-label={
-              wishlist.data
-                ? `Wishlist, ${wishlistCount} products`
-                : 'Wishlist'
+              wishlist.data ? `Wishlist, ${wishlistCount} products` : 'Wishlist'
             }
           >
             <Heart className="size-5" />
@@ -236,11 +292,13 @@ export function StoreLayout() {
 }
 
 export function StoreFrame({ children }: { children: ReactNode }) {
+  const { status, user } = useAuth();
   return (
     <div className="flex min-h-screen flex-col bg-paper text-ink-800">
       <StoreHeader />
       <main className="flex-1">{children}</main>
       <StoreFooter />
+      <ShoppingChatWidget key={user?.id ?? status} />
     </div>
   );
 }

@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Search } from 'lucide-react';
-import { useSearchParams } from 'react-router-dom';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import {
   CatalogProductGrid,
   EmptyState,
@@ -10,11 +10,31 @@ import {
 } from '../components/catalog-components.js';
 import { Pagination } from '../components/Pagination.js';
 import { Button } from '@/components/ui/button';
-import { getPublicProducts } from '../services/public-catalog-api.js';
+import {
+  getPublicProducts,
+  searchProductsByImage,
+} from '../services/public-catalog-api.js';
 import { trackEvent } from '../../../services/tracking-api';
+
+type ImageSearchState = {
+  searchImage: File;
+  previewUrl: string | null;
+};
+
+function readImageSearchState(state: unknown): ImageSearchState | null {
+  if (
+    state &&
+    typeof state === 'object' &&
+    (state as ImageSearchState).searchImage instanceof File
+  )
+    return state as ImageSearchState;
+  return null;
+}
 
 export function SearchPage() {
   const [params, setParams] = useSearchParams();
+  const location = useLocation();
+  const imageSearch = readImageSearchState(location.state);
   const submitted = (params.get('q') ?? '').trim().slice(0, 100);
   const requestedPage = Number(params.get('page') ?? '1');
   const page =
@@ -32,6 +52,13 @@ export function SearchPage() {
     enabled: Boolean(submitted),
     retry: false,
   });
+  const imageResults = useQuery({
+    queryKey: ['public-products', 'image-search'],
+    queryFn: () => searchProductsByImage(imageSearch!.searchImage),
+    enabled: Boolean(imageSearch),
+    retry: false,
+    staleTime: Infinity,
+  });
 
   return (
     <div className="mx-auto w-full max-w-[1200px] px-4 py-10 sm:px-6 sm:py-12">
@@ -43,7 +70,9 @@ export function SearchPage() {
           Search products
         </span>
         <h1 className="mt-2 text-3xl font-bold tracking-tight text-ink-950 sm:text-4xl">
-          {submitted ? (
+          {imageSearch ? (
+            'Results for your image'
+          ) : submitted ? (
             <>
               Results for <span className="text-primary-600">“{submitted}”</span>
             </>
@@ -78,7 +107,11 @@ export function SearchPage() {
             Search
           </button>
         </form>
-        {!submitted ? (
+        {imageSearch ? (
+          <p className="mt-3.5 text-sm text-ink-400">
+            Finding products similar to your image.
+          </p>
+        ) : !submitted ? (
           <p className="mt-3.5 text-sm text-ink-400">
             Enter a product name or category to get started.
           </p>
@@ -87,8 +120,38 @@ export function SearchPage() {
             Found {products.data.total} matching products
           </p>
         ) : null}
+        {imageSearch?.previewUrl && (
+          <img
+            src={imageSearch.previewUrl}
+            alt="Search image preview"
+            className="mx-auto mt-4 size-24 rounded-xl border border-line object-cover"
+          />
+        )}
       </div>
-      {submitted ? (
+      {imageSearch ? (
+        <div className="mt-10">
+          {imageResults.isPending ? (
+            <ProductGridSkeleton />
+          ) : imageResults.isError ? (
+            <EmptyState
+              role="alert"
+              title="Unable to search by image"
+              description="Check your connection and try again."
+            >
+              <Button onClick={() => void imageResults.refetch()}>
+                Try again
+              </Button>
+            </EmptyState>
+          ) : imageResults.data.items.length ? (
+            <CatalogProductGrid products={imageResults.data.items} />
+          ) : (
+            <EmptyState
+              title="No similar products found"
+              description="Try a different image or search by keywords."
+            />
+          )}
+        </div>
+      ) : submitted ? (
         <div className="mt-10">
           {products.isPending ? (
             <ProductGridSkeleton />

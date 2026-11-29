@@ -74,6 +74,16 @@ export class ProductRepository {
     });
   }
 
+  publicChatProducts(sourceIds: string[]) {
+    return this.prisma.product.findMany({
+      where: {
+        status: 'ACTIVE',
+        retailrocketItemId: { in: sourceIds },
+      },
+      include: this.detailsInclude,
+    });
+  }
+
   cartProduct(id: bigint) {
     return this.prisma.product.findUnique({
       where: { id },
