@@ -14,7 +14,9 @@ import {
   placeOrder,
   type Order,
 } from '../../orders/services/order-api.js';
-import '../CheckoutAddress.css';
+import { EmptyState } from '../../catalog/components/catalog-components.js';
+import { Button } from '@/components/ui/button';
+import { Textarea } from '@/components/ui/textarea';
 
 const SHIPPING_FEE = 1_000n;
 function orderDestination(order: Order) {
@@ -225,184 +227,252 @@ export function CheckoutPage() {
 
   if (status === 'loading')
     return (
-      <div className="page-container page-section">
-        <p role="status">Checking your account…</p>
+      <div className="mx-auto w-full max-w-[1200px] px-4 py-10 sm:px-6 sm:py-12">
+        <p role="status" className="text-sm text-ink-400">
+          Checking your account…
+        </p>
       </div>
     );
   if (!user)
     return (
-      <div className="page-container page-section">
-        <div className="empty-state">
-          <ShoppingBag />
-          <h1>Sign in to check out</h1>
-          <p>Sign in to place an order.</p>
-          <Link className="button-primary" to="/login">
-            Sign in
-          </Link>
-        </div>
+      <div className="mx-auto w-full max-w-[1200px] px-4 py-10 sm:px-6 sm:py-12">
+        <EmptyState
+          icon={ShoppingBag}
+          title="Sign in to check out"
+          description="Sign in to place an order."
+        >
+          <Button asChild>
+            <Link to="/login">Sign in</Link>
+          </Button>
+        </EmptyState>
       </div>
     );
 
   return (
-    <div className="page-container page-section">
-      <div className="checkout-layout">
-        <main className="checkout-main">
-          <CheckoutAddressPicker
-            value={activeAddress?.id}
-            onChange={setSelectedAddress}
-          />
-          <section className="checkout-panel">
-            <div className="panel-heading">
-              <span className="checkout-number">2</span>
-              <div>
-                <h2>Order items</h2>
-                <p>
-                  Prices and quantities are checked when you place the order.
-                </p>
-              </div>
-            </div>
-            {cart.isPending ? <p role="status">Loading cart…</p> : null}
-            {cart.isError ? (
-              <p role="alert">
-                Unable to load the cart.{' '}
-                <button onClick={() => void cart.refetch()}>Try again</button>
+    <div className="mx-auto w-full max-w-[1200px] px-4 py-10 sm:px-6 sm:py-12">
+      <div className="mx-auto flex w-full max-w-[760px] flex-col gap-5">
+        <CheckoutAddressPicker
+          value={activeAddress?.id}
+          onChange={setSelectedAddress}
+        />
+        <section className="rounded-xl border border-line bg-surface p-5">
+          <div className="flex items-start gap-3">
+            <span className="grid size-7 shrink-0 place-items-center rounded-full bg-primary-50 text-xs font-bold text-primary-700">
+              2
+            </span>
+            <div className="min-w-0">
+              <h2 className="text-base font-semibold text-ink-900">
+                Order items
+              </h2>
+              <p className="mt-0.5 text-xs text-ink-400">
+                Prices and quantities are checked when you place the order.
               </p>
-            ) : null}
-            {cart.data && eligible.length === 0 ? (
-              <p>
-                There are no available items in your cart.{' '}
-                <Link to="/cart">Back to cart</Link>
-              </p>
-            ) : null}
-            {eligible.map((item: CartItem) => (
-              <label className="checkout-order-line" key={item.id}>
-                <input
-                  type="checkbox"
-                  checked={effectiveSelection.includes(item.id)}
-                  onChange={() =>
-                    setSelectedItems((current) => {
-                      const selected = current ?? effectiveSelection;
-                      return selected.includes(item.id)
-                        ? selected.filter((id) => id !== item.id)
-                        : [...selected, item.id];
-                    })
-                  }
-                />
-                <span>
-                  <strong>{item.product.name}</strong>
-                  <small>
-                    {item.variant &&
-                    Object.values(item.variant.options).length > 0
-                      ? `${Object.values(item.variant.options).join(' · ')} · `
-                      : ''}
-                    Qty {item.quantity}
-                  </small>
-                </span>
-                <b>
-                  {formatVnd(BigInt(item.priceVnd) * BigInt(item.quantity))}
-                </b>
-              </label>
-            ))}
-            {cart.data?.items.some((item) => item.unavailableReason) ? (
-              <p role="alert">
-                Some unavailable items were excluded from checkout. Please
-                review your cart.
-              </p>
-            ) : null}
-          </section>
-          <section className="checkout-panel">
-            <div className="panel-heading">
-              <span className="checkout-number">3</span>
-              <div>
-                <h2>Payment method</h2>
-                <p>Choose how you would like to pay.</p>
-              </div>
             </div>
-            <label>
-              <input
-                type="radio"
-                name="paymentMethod"
-                checked={paymentMethod === 'COD'}
-                onChange={() => setPaymentMethod('COD')}
-              />{' '}
-              Cash on delivery
-            </label>{' '}
-            <label>
-              <input
-                type="radio"
-                name="paymentMethod"
-                checked={paymentMethod === 'PAYOS'}
-                onChange={() => setPaymentMethod('PAYOS')}
-              />{' '}
-              payOS
-            </label>
-            <label className="checkout-note">
-              Delivery note (optional)
-              <textarea
-                value={customerNote}
-                maxLength={1000}
-                onChange={(event) => setCustomerNote(event.target.value)}
-                rows={3}
-              />
-            </label>
-            <div className="checkout-total-row">
-              <span>Subtotal</span>
-              <strong>{formatVnd(subtotal)}</strong>
-            </div>
-            <div className="checkout-total-row">
-              <span>Shipping</span>
-              <strong>{formatVnd(SHIPPING_FEE)}</strong>
-            </div>
-            <div className="checkout-total-row checkout-grand-total">
-              <span>Total</span>
-              <strong>{formatVnd(subtotal + SHIPPING_FEE)}</strong>
-            </div>
-          </section>
-          {error ? (
-            <p className="inline-error" role="alert">
-              {error}
+          </div>
+          {cart.isPending ? (
+            <p role="status" className="mt-3 text-sm text-ink-400">
+              Loading cart…
             </p>
           ) : null}
-          {addressesQuery.isError ? (
-            <p role="alert">
-              Unable to load addresses.{' '}
-              <button onClick={() => void addressesQuery.refetch()}>
+          {cart.isError ? (
+            <p
+              role="alert"
+              className="mt-3 rounded-md border border-danger-200 bg-danger-100/60 px-3.5 py-2.5 text-sm text-danger-700"
+            >
+              Unable to load the cart.{' '}
+              <button
+                className="font-semibold underline underline-offset-2 hover:no-underline"
+                onClick={() => void cart.refetch()}
+              >
                 Try again
               </button>
             </p>
           ) : null}
-          {addresses.length === 0 ? (
-            <p className="inline-error">
-              Add an address in your{' '}
-              <Link to="/account?section=addresses">address book</Link> before
-              placing your order.
+          {cart.data && eligible.length === 0 ? (
+            <p className="mt-3 rounded-md border border-line bg-surface-2 px-3.5 py-2.5 text-sm text-ink-600">
+              There are no available items in your cart.{' '}
+              <Link
+                className="font-semibold text-primary-600 underline-offset-2 hover:underline"
+                to="/cart"
+              >
+                Back to cart
+              </Link>
             </p>
           ) : null}
-          {pendingRecovery ? (
-            <p role="status">Checking the previous order…</p>
+          {eligible.map((item: CartItem) => (
+            <label
+              className="flex items-center justify-between gap-4 border-b border-line py-3 last:border-0"
+              key={item.id}
+            >
+              <input
+                type="checkbox"
+                className="size-4 shrink-0 accent-primary"
+                checked={effectiveSelection.includes(item.id)}
+                onChange={() =>
+                  setSelectedItems((current) => {
+                    const selected = current ?? effectiveSelection;
+                    return selected.includes(item.id)
+                      ? selected.filter((id) => id !== item.id)
+                      : [...selected, item.id];
+                  })
+                }
+              />
+              <span className="min-w-0 flex-1">
+                <strong className="block text-sm font-semibold text-ink-800">
+                  {item.product.name}
+                </strong>
+                <small className="block text-xs text-ink-400">
+                  {item.variant &&
+                  Object.values(item.variant.options).length > 0
+                    ? `${Object.values(item.variant.options).join(' · ')} · `
+                    : ''}
+                  Qty {item.quantity}
+                </small>
+              </span>
+              <b className="shrink-0 text-sm font-bold tabular-nums text-ink-900">
+                {formatVnd(BigInt(item.priceVnd) * BigInt(item.quantity))}
+              </b>
+            </label>
+          ))}
+          {cart.data?.items.some((item) => item.unavailableReason) ? (
+            <p
+              role="alert"
+              className="mt-3 rounded-md bg-warning-100 px-3.5 py-2.5 text-sm text-warning-700"
+            >
+              Some unavailable items were excluded from checkout. Please
+              review your cart.
+            </p>
           ) : null}
-          <div className="checkout-actions">
-            <Link className="button-secondary" to="/cart">
+        </section>
+        <section className="rounded-xl border border-line bg-surface p-5">
+          <div className="flex items-start gap-3">
+            <span className="grid size-7 shrink-0 place-items-center rounded-full bg-primary-50 text-xs font-bold text-primary-700">
+              3
+            </span>
+            <div className="min-w-0">
+              <h2 className="text-base font-semibold text-ink-900">
+                Payment method
+              </h2>
+              <p className="mt-0.5 text-xs text-ink-400">
+                Choose how you would like to pay.
+              </p>
+            </div>
+          </div>
+          <div className="mt-4 grid gap-3 sm:grid-cols-2">
+            <label className="flex cursor-pointer items-center gap-3 rounded-lg border border-line-strong bg-white p-4 text-sm font-medium text-ink-700 transition-colors has-checked:border-primary-600 has-checked:bg-primary-50/60 has-checked:text-primary-700">
+              <input
+                type="radio"
+                name="paymentMethod"
+                className="size-4 accent-primary"
+                checked={paymentMethod === 'COD'}
+                onChange={() => setPaymentMethod('COD')}
+              />
+              Cash on delivery
+            </label>
+            <label className="flex cursor-pointer items-center gap-3 rounded-lg border border-line-strong bg-white p-4 text-sm font-medium text-ink-700 transition-colors has-checked:border-primary-600 has-checked:bg-primary-50/60 has-checked:text-primary-700">
+              <input
+                type="radio"
+                name="paymentMethod"
+                className="size-4 accent-primary"
+                checked={paymentMethod === 'PAYOS'}
+                onChange={() => setPaymentMethod('PAYOS')}
+              />
+              payOS
+            </label>
+          </div>
+          <label className="mt-4 block">
+            <span className="text-sm font-medium text-ink-700">
+              Delivery note (optional)
+            </span>
+            <Textarea
+              className="mt-2"
+              value={customerNote}
+              maxLength={1000}
+              onChange={(event) => setCustomerNote(event.target.value)}
+              rows={3}
+            />
+          </label>
+          <div className="mt-4 flex justify-between py-1.5 text-sm">
+            <span className="text-ink-500">Subtotal</span>
+            <strong className="tabular-nums text-ink-800">
+              {formatVnd(subtotal)}
+            </strong>
+          </div>
+          <div className="flex justify-between py-1.5 text-sm">
+            <span className="text-ink-500">Shipping</span>
+            <strong className="tabular-nums text-ink-800">
+              {formatVnd(SHIPPING_FEE)}
+            </strong>
+          </div>
+          <div className="mt-3 flex justify-between border-t border-line pt-3 text-base font-bold text-ink-950">
+            <span>Total</span>
+            <strong className="tabular-nums">
+              {formatVnd(subtotal + SHIPPING_FEE)}
+            </strong>
+          </div>
+        </section>
+        {error ? (
+          <p
+            role="alert"
+            className="rounded-md border border-danger-200 bg-danger-100/60 px-3.5 py-2.5 text-sm text-danger-700"
+          >
+            {error}
+          </p>
+        ) : null}
+        {addressesQuery.isError ? (
+          <p
+            role="alert"
+            className="rounded-md border border-danger-200 bg-danger-100/60 px-3.5 py-2.5 text-sm text-danger-700"
+          >
+            Unable to load addresses.{' '}
+            <button
+              className="font-semibold underline underline-offset-2 hover:no-underline"
+              onClick={() => void addressesQuery.refetch()}
+            >
+              Try again
+            </button>
+          </p>
+        ) : null}
+        {addresses.length === 0 ? (
+          <p className="rounded-md border border-danger-200 bg-danger-100/60 px-3.5 py-2.5 text-sm text-danger-700">
+            Add an address in your{' '}
+            <Link
+              className="font-semibold underline underline-offset-2 hover:no-underline"
+              to="/account?section=addresses"
+            >
+              address book
+            </Link>{' '}
+            before placing your order.
+          </p>
+        ) : null}
+        {pendingRecovery ? (
+          <p role="status" className="text-sm text-ink-400">
+            Checking the previous order…
+          </p>
+        ) : null}
+        <div className="mt-2 flex flex-wrap items-center gap-3">
+          <Button variant="secondary" asChild>
+            <Link to="/cart">
               <ArrowLeft size={16} /> Back to cart
             </Link>
-            <button
-              className="button-primary"
-              disabled={
-                !activeAddress ||
-                items.length === 0 ||
-                pending ||
-                pendingRecovery
-              }
-              onClick={() => void submit()}
-            >
-              {pendingRecovery
-                ? 'Checking previous order…'
-                : pending
-                  ? 'Placing order…'
-                  : 'Place order'}
-            </button>
-          </div>
-        </main>
+          </Button>
+          <Button
+            size="lg"
+            disabled={
+              !activeAddress ||
+              items.length === 0 ||
+              pending ||
+              pendingRecovery
+            }
+            onClick={() => void submit()}
+          >
+            {pendingRecovery
+              ? 'Checking previous order…'
+              : pending
+                ? 'Placing order…'
+                : 'Place order'}
+          </Button>
+        </div>
       </div>
     </div>
   );

@@ -1,6 +1,13 @@
 name: nexora-production
 
 services:
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: redis-server --appendonly yes --maxmemory-policy noeviction
+    volumes:
+      - redis_data:/data
+
   postgres:
     image: postgres:17-alpine
     restart: unless-stopped
@@ -37,8 +44,11 @@ services:
       AUTH_REFRESH_SECRET: ${AUTH_REFRESH_SECRET:?Set AUTH_REFRESH_SECRET}
       COOKIE_SECURE: 'true'
       FRONTEND_URL: https://icurff.qzz.io
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379}
+      SHOPPING_AGENT_URL: ${SHOPPING_AGENT_URL:-http://shopping-agent:8011}
     depends_on:
       - postgres
+      - redis
 
   frontend:
     image: ${IMAGE_PREFIX:?Set IMAGE_PREFIX}-frontend:${IMAGE_TAG:?Set IMAGE_TAG}
@@ -54,5 +64,6 @@ services:
 
 volumes:
   postgres_data:
+  redis_data:
   caddy_data:
   caddy_config:

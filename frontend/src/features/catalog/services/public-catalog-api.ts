@@ -80,6 +80,21 @@ export async function getPublicProduct(
   return (await apiClient.get<CatalogProductDetail>(`/products/${id}`)).data;
 }
 
+// Public storefront search by image; ranks the catalog by image similarity.
+export async function searchProductsByImage(image: File): Promise<{
+  items: CatalogProduct[];
+}> {
+  const body = new FormData();
+  body.set('image', image);
+  return (
+    await apiClient.post<{ items: CatalogProduct[] }>(
+      '/shopping/image-search',
+      body,
+      { headers: { 'Content-Type': 'multipart/form-data' } },
+    )
+  ).data;
+}
+
 export function formatVnd(value: string | bigint) {
   return `${new Intl.NumberFormat('vi-VN').format(BigInt(value))} ₫`;
 }

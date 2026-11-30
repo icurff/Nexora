@@ -18,7 +18,16 @@ import {
   lockCustomer,
   unlockCustomer,
 } from '../services/admin-customers-api';
-import './AdminCustomersPage.css';
+import { Button } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { Textarea } from '@/components/ui/textarea';
 
 const date = (value: string) =>
   new Intl.DateTimeFormat('vi-VN', {
@@ -35,6 +44,15 @@ const errorText = (error: unknown) =>
   error instanceof ApiError && error.status === 403
     ? 'Your account cannot manage customers.'
     : 'Unable to load data. Please try again.';
+const inputClass =
+  'h-10 w-full rounded-md border border-line-strong bg-white px-3 text-sm text-ink-800 outline-none transition-colors placeholder:text-ink-300 focus-visible:border-primary-200 focus-visible:ring-3 focus-visible:ring-primary-100 disabled:cursor-not-allowed disabled:bg-surface-2 disabled:text-ink-400';
+const errorNotice =
+  'rounded-md border border-danger-200 bg-danger-100/60 px-3.5 py-2.5 text-sm text-danger-700';
+
+const statusPill: Record<string, string> = {
+  active: 'bg-success-100 text-success-700',
+  locked: 'bg-surface-3 text-ink-600',
+};
 
 export function AdminCustomersPage() {
   const { id } = useParams();
@@ -84,158 +102,197 @@ export function AdminCustomersPage() {
   if (id) {
     if (detail.isPending)
       return (
-        <div className="customer-state">
-          <LoaderCircle className="spin" /> Loading customer details...
+        <div className="flex items-center gap-2 px-4 py-8 text-sm text-ink-400 sm:px-6 lg:px-8">
+          <LoaderCircle className="size-4 animate-spin" /> Loading customer
+          details...
         </div>
       );
     if (detail.isError)
       return (
-        <div className="customer-state">
-          <p>{errorText(detail.error)}</p>
-          <button onClick={() => void detail.refetch()}>Try again</button>
+        <div className="flex flex-wrap items-center gap-3 px-4 py-8 sm:px-6 lg:px-8">
+          <p className={errorNotice}>{errorText(detail.error)}</p>
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => void detail.refetch()}
+          >
+            Try again
+          </Button>
         </div>
       );
     const customer = detail.data;
     return (
-      <div className="admin-customers-page">
-        <Link className="customer-back" to="/admin/users">
-          <ArrowLeft size={16} /> Customer list
+      <div className="px-4 py-8 sm:px-6 lg:px-8">
+        <Link
+          className="inline-flex items-center gap-2 text-sm font-medium text-ink-500 transition-colors hover:text-ink-900"
+          to="/admin/users"
+        >
+          <ArrowLeft className="size-4" /> Customer list
         </Link>
-        <header className="customer-heading">
+        <header className="mt-4 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1>{customer.fullName}</h1>
-            <p>Account information and status.</p>
+            <h1 className="text-2xl font-bold tracking-tight text-ink-950 sm:text-3xl">
+              {customer.fullName}
+            </h1>
+            <p className="mt-1 text-sm text-ink-400">
+              Account information and status.
+            </p>
           </div>
-          <span className={`customer-status ${customer.status.toLowerCase()}`}>
+          <span
+            className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${
+              statusPill[customer.status.toLowerCase()] ??
+              'bg-surface-3 text-ink-600'
+            }`}
+          >
             {customer.status === 'ACTIVE' ? 'Active' : 'Locked'}
           </span>
         </header>
-        <section className="customer-detail-card">
-          <h2>
-            <ShieldCheck size={19} /> Account information
+        <section className="mt-5 rounded-xl border border-line bg-surface p-5">
+          <h2 className="flex items-center gap-2 text-base font-semibold text-ink-900">
+            <ShieldCheck className="size-5 text-primary-600" /> Account
+            information
           </h2>
-          <dl>
-            <div>
-              <dt>Full name</dt>
-              <dd>{customer.fullName}</dd>
+          <dl className="mt-4 grid gap-0 sm:grid-cols-2">
+            <div className="border-t border-line px-1 py-4 first:border-t-0 sm:[&:nth-child(-n+2)]:border-t-0">
+              <dt className="text-xs text-ink-400">Full name</dt>
+              <dd className="mt-1 text-sm font-medium text-ink-800 [overflow-wrap:anywhere]">
+                {customer.fullName}
+              </dd>
             </div>
-            <div>
-              <dt>Email</dt>
-              <dd>{customer.email}</dd>
+            <div className="border-t border-line px-1 py-4 first:border-t-0 sm:[&:nth-child(-n+2)]:border-t-0">
+              <dt className="text-xs text-ink-400">Email</dt>
+              <dd className="mt-1 text-sm font-medium text-ink-800 [overflow-wrap:anywhere]">
+                {customer.email}
+              </dd>
             </div>
-            <div>
-              <dt>Phone number</dt>
-              <dd>{customer.phone || 'Not provided'}</dd>
+            <div className="border-t border-line px-1 py-4 first:border-t-0 sm:[&:nth-child(-n+2)]:border-t-0">
+              <dt className="text-xs text-ink-400">Phone number</dt>
+              <dd className="mt-1 text-sm font-medium text-ink-800 [overflow-wrap:anywhere]">
+                {customer.phone || 'Not provided'}
+              </dd>
             </div>
-            <div>
-              <dt>Created</dt>
-              <dd>{date(customer.createdAt)}</dd>
+            <div className="border-t border-line px-1 py-4 first:border-t-0 sm:[&:nth-child(-n+2)]:border-t-0">
+              <dt className="text-xs text-ink-400">Created</dt>
+              <dd className="mt-1 text-sm font-medium text-ink-800 [overflow-wrap:anywhere]">
+                {date(customer.createdAt)}
+              </dd>
             </div>
-            <div>
-              <dt>Status</dt>
-              <dd>
+            <div className="border-t border-line px-1 py-4 first:border-t-0 sm:[&:nth-child(-n+2)]:border-t-0">
+              <dt className="text-xs text-ink-400">Status</dt>
+              <dd className="mt-1 text-sm font-medium text-ink-800 [overflow-wrap:anywhere]">
                 {customer.status === 'ACTIVE' ? 'Active' : 'Locked'}
               </dd>
             </div>
             {customer.status === 'LOCKED' ? (
               <>
-                <div>
-                  <dt>Locked at</dt>
-                  <dd>
+                <div className="border-t border-line px-1 py-4 first:border-t-0 sm:[&:nth-child(-n+2)]:border-t-0">
+                  <dt className="text-xs text-ink-400">Locked at</dt>
+                  <dd className="mt-1 text-sm font-medium text-ink-800 [overflow-wrap:anywhere]">
                     {customer.lockedAt ? dateTime(customer.lockedAt) : '—'}
                   </dd>
                 </div>
-                <div className="customer-reason">
-                  <dt>Lock reason</dt>
-                  <dd>{customer.lockReason}</dd>
+                <div className="border-t border-line px-1 py-4 first:border-t-0 sm:col-span-2 sm:[&:nth-child(-n+2)]:border-t-0">
+                  <dt className="text-xs text-ink-400">Lock reason</dt>
+                  <dd className="mt-1 text-sm font-medium text-ink-800 [overflow-wrap:anywhere]">
+                    {customer.lockReason}
+                  </dd>
                 </div>
               </>
             ) : null}
           </dl>
-          <div className="customer-actions">
+          <div className="mt-5 flex flex-wrap items-center gap-3">
             {customer.status === 'ACTIVE' ? (
-              <button
-                className="danger-action"
-                onClick={() => setShowLock(true)}
-              >
-                <LockKeyhole size={16} /> Lock account
-              </button>
+              <Button variant="danger" onClick={() => setShowLock(true)}>
+                <LockKeyhole className="size-4" /> Lock account
+              </Button>
             ) : (
-              <button
-                className="primary-action"
+              <Button
                 disabled={unlock.isPending}
                 onClick={() => {
                   if (window.confirm('Unlock this account?')) unlock.mutate();
                 }}
               >
-                <UnlockKeyhole size={16} />{' '}
+                <UnlockKeyhole className="size-4" />{' '}
                 {unlock.isPending ? 'Unlocking...' : 'Unlock'}
-              </button>
+              </Button>
             )}
             {unlock.isError || lock.isError ? (
-              <p role="alert">{errorText(unlock.error ?? lock.error)}</p>
+              <p role="alert" className={errorNotice}>
+                {errorText(unlock.error ?? lock.error)}
+              </p>
             ) : null}
           </div>
         </section>
-        {showLock ? (
-          <div className="customer-dialog-backdrop">
-            <section
-              className="customer-dialog"
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby="lock-title"
-            >
-              <h2 id="lock-title">Lock account</h2>
-              <p>
-                The customer will be signed out of current sessions. Existing orders will not be cancelled.
-              </p>
-              <label htmlFor="lock-reason">Lock reason</label>
-              <textarea
+        <Dialog open={showLock} onOpenChange={setShowLock}>
+          <DialogContent className="sm:max-w-md">
+            <DialogHeader>
+              <DialogTitle>Lock account</DialogTitle>
+              <DialogDescription>
+                The customer will be signed out of current sessions. Existing
+                orders will not be cancelled.
+              </DialogDescription>
+            </DialogHeader>
+            <div>
+              <label
+                htmlFor="lock-reason"
+                className="text-sm font-medium text-ink-700"
+              >
+                Lock reason
+              </label>
+              <Textarea
                 id="lock-reason"
+                className="mt-1.5"
                 maxLength={500}
                 value={reason}
                 onChange={(event) => setReason(event.target.value)}
                 autoFocus
               />
-              <small>{reason.trim().length}/500 characters</small>
+              <small className="mt-1 block text-right text-xs text-ink-300">
+                {reason.trim().length}/500 characters
+              </small>
               {lock.isError ? (
-                <p role="alert">{errorText(lock.error)}</p>
+                <p role="alert" className={`mt-2 ${errorNotice}`}>
+                  {errorText(lock.error)}
+                </p>
               ) : null}
-              <div>
-                <button
+              <DialogFooter className="mt-4">
+                <Button
+                  variant="secondary"
                   onClick={() => setShowLock(false)}
                   disabled={lock.isPending}
                 >
                   Cancel
-                </button>
-                <button
-                  className="danger-action"
+                </Button>
+                <Button
+                  variant="danger"
                   disabled={!reason.trim() || lock.isPending}
                   onClick={() => lock.mutate()}
                 >
                   {lock.isPending ? 'Locking...' : 'Confirm lock'}
-                </button>
-              </div>
-            </section>
-          </div>
-        ) : null}
+                </Button>
+              </DialogFooter>
+            </div>
+          </DialogContent>
+        </Dialog>
       </div>
     );
   }
 
   const totalPages = Math.max(1, Math.ceil((list.data?.total ?? 0) / 20));
   return (
-    <div className="admin-customers-page">
-      <header className="customer-heading">
-        <div>
-          <h1>Manage customers</h1>
-          <p>Search customers and manage account status.</p>
-        </div>
+    <div className="px-4 py-8 sm:px-6 lg:px-8">
+      <header>
+        <h1 className="text-2xl font-bold tracking-tight text-ink-950 sm:text-3xl">
+          Manage customers
+        </h1>
+        <p className="mt-1 text-sm text-ink-400">
+          Search customers and manage account status.
+        </p>
       </header>
-      <section className="customer-list-card">
-        <div className="customer-toolbar">
-          <label className="customer-search">
-            <Search size={17} />
+      <section className="mt-5 overflow-hidden rounded-xl border border-line bg-surface">
+        <div className="flex flex-wrap gap-3 border-b border-line p-4">
+          <label className="relative min-w-[220px] flex-1 sm:max-w-sm">
+            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-300" />
             <input
               aria-label="Search by name or email"
               placeholder="Search name or email..."
@@ -244,6 +301,7 @@ export function AdminCustomersPage() {
                 setQ(event.target.value);
                 setPage(1);
               }}
+              className={`${inputClass} pl-9`}
             />
           </label>
           <select
@@ -253,6 +311,7 @@ export function AdminCustomersPage() {
               setStatus(event.target.value);
               setPage(1);
             }}
+            className={`${inputClass} w-[170px]`}
           >
             <option value="">All statuses</option>
             <option value="ACTIVE">Active</option>
@@ -260,58 +319,85 @@ export function AdminCustomersPage() {
           </select>
         </div>
         {list.isPending ? (
-          <div className="customer-state">
-            <LoaderCircle className="spin" /> Loading customers...
+          <div className="flex items-center gap-2 px-4 py-10 text-sm text-ink-400">
+            <LoaderCircle className="size-4 animate-spin" /> Loading
+            customers...
           </div>
         ) : list.isError ? (
-          <div className="customer-state">
-            <p>{errorText(list.error)}</p>
-            <button onClick={() => void list.refetch()}>Try again</button>
+          <div className="flex flex-wrap items-center gap-3 px-4 py-10">
+            <p className={errorNotice}>{errorText(list.error)}</p>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => void list.refetch()}
+            >
+              Try again
+            </Button>
           </div>
         ) : list.data.items.length === 0 ? (
-          <div className="customer-state">
+          <div className="px-4 py-10 text-center text-sm text-ink-400">
             No matching customers found.
           </div>
         ) : (
           <>
-            <div className="customer-table-wrap">
-              <table>
-                <thead>
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[640px] border-collapse text-sm">
+                <thead className="bg-surface-2 text-left">
                   <tr>
-                    <th>CUSTOMER</th>
-                    <th>EMAIL</th>
-                    <th>PHONE</th>
-                    <th>JOINED</th>
-                    <th>STATUS</th>
+                    <th className="px-4 py-3 text-xs font-semibold whitespace-nowrap tracking-wide text-ink-400 uppercase">
+                      Customer
+                    </th>
+                    <th className="px-4 py-3 text-xs font-semibold whitespace-nowrap tracking-wide text-ink-400 uppercase">
+                      Email
+                    </th>
+                    <th className="px-4 py-3 text-xs font-semibold whitespace-nowrap tracking-wide text-ink-400 uppercase">
+                      Phone
+                    </th>
+                    <th className="px-4 py-3 text-xs font-semibold whitespace-nowrap tracking-wide text-ink-400 uppercase">
+                      Joined
+                    </th>
+                    <th className="px-4 py-3 text-xs font-semibold whitespace-nowrap tracking-wide text-ink-400 uppercase">
+                      Status
+                    </th>
                     <th />
                   </tr>
                 </thead>
                 <tbody>
                   {list.data.items.map((customer) => (
-                    <tr key={customer.id}>
-                      <td>
+                    <tr key={customer.id} className="hover:bg-surface-2/60">
+                      <td className="border-t border-line px-4 py-3.5 align-middle">
                         <Link
                           to={`/admin/users/${customer.id}`}
-                          className="customer-name"
+                          className="font-medium text-primary-600 hover:underline"
                         >
                           {customer.fullName}
                         </Link>
                       </td>
-                      <td>{customer.email}</td>
-                      <td>{customer.phone || '—'}</td>
-                      <td>{date(customer.createdAt)}</td>
-                      <td>
+                      <td className="border-t border-line px-4 py-3.5 align-middle text-ink-600">
+                        {customer.email}
+                      </td>
+                      <td className="border-t border-line px-4 py-3.5 align-middle text-ink-600">
+                        {customer.phone || '—'}
+                      </td>
+                      <td className="border-t border-line px-4 py-3.5 align-middle text-ink-600">
+                        {date(customer.createdAt)}
+                      </td>
+                      <td className="border-t border-line px-4 py-3.5 align-middle">
                         <span
-                          className={`customer-status ${customer.status.toLowerCase()}`}
+                          className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${
+                            statusPill[customer.status.toLowerCase()] ??
+                            'bg-surface-3 text-ink-600'
+                          }`}
                         >
-                          {customer.status === 'ACTIVE'
-                            ? 'Active'
-                            : 'Locked'}
+                          {customer.status === 'ACTIVE' ? 'Active' : 'Locked'}
                         </span>
                       </td>
-                      <td>
-                        <Link to={`/admin/users/${customer.id}`}>
-                          Details <ChevronRight size={14} />
+                      <td className="border-t border-line px-4 py-3.5 align-middle">
+                        <Link
+                          to={`/admin/users/${customer.id}`}
+                          className="inline-flex items-center gap-1 text-sm font-medium text-primary-600 hover:underline"
+                        >
+                          Details <ChevronRight className="size-3.5" />
                         </Link>
                       </td>
                     </tr>
@@ -319,25 +405,29 @@ export function AdminCustomersPage() {
                 </tbody>
               </table>
             </div>
-            <footer className="customer-pagination">
+            <footer className="flex items-center justify-between border-t border-line px-4 py-3 text-sm text-ink-400">
               <span>
                 {list.data.total} customers · Page {page}/{totalPages}
               </span>
-              <div>
-                <button
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="outline"
+                  size="icon-sm"
                   aria-label="Previous page"
                   disabled={page <= 1}
                   onClick={() => setPage((value) => value - 1)}
                 >
-                  <ChevronLeft size={17} />
-                </button>
-                <button
+                  <ChevronLeft className="size-4" />
+                </Button>
+                <Button
+                  variant="outline"
+                  size="icon-sm"
                   aria-label="Next page"
                   disabled={page >= totalPages}
                   onClick={() => setPage((value) => value + 1)}
                 >
-                  <ChevronRight size={17} />
-                </button>
+                  <ChevronRight className="size-4" />
+                </Button>
               </div>
             </footer>
           </>

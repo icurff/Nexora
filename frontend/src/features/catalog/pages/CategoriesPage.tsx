@@ -1,7 +1,13 @@
 import { useQueries, useQuery } from '@tanstack/react-query';
-import { ArrowRight, ChevronRight } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { CategoryImage } from '../components/CategoryImage.js';
+import {
+  CatalogPageHeader,
+  EmptyState,
+  PageBreadcrumbs,
+} from '../components/catalog-components.js';
+import { Button } from '@/components/ui/button';
 import {
   getPublicCategories,
   getPublicProducts,
@@ -22,47 +28,63 @@ export function CategoriesPage() {
     })),
   });
   return (
-    <div className="page-container page-section">
-      <div className="breadcrumbs">
-        <Link to="/">Home</Link>
-        <ChevronRight />
-        <span>Categories</span>
-      </div>
-      <div className="catalog-title">
-        <div>
-          <h1>Product categories</h1>
-          <p>Explore our categories.</p>
-        </div>
-      </div>
-      {query.isPending ? <p role="status">Loading categories…</p> : null}
-      {query.isError ? (
-        <div className="empty-state" role="alert">
-          <p>Unable to load categories.</p>
-          <button
-            className="button-secondary"
-            onClick={() => void query.refetch()}
-          >
-            Try again
-          </button>
+    <div className="mx-auto w-full max-w-[1200px] px-4 py-10 sm:px-6 sm:py-12">
+      <PageBreadcrumbs
+        items={[{ label: 'Home', to: '/' }, { label: 'Categories' }]}
+      />
+      <CatalogPageHeader
+        title="Product categories"
+        description="Explore our categories."
+      />
+      {query.isPending ? (
+        <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {Array.from({ length: 6 }, (_, index) => (
+            <div
+              key={index}
+              className="h-[108px] animate-pulse rounded-xl border border-line bg-surface"
+            />
+          ))}
         </div>
       ) : null}
-      {query.data?.length === 0 ? <p>No categories available.</p> : null}
-      <div className="category-grid category-grid-large">
+      {query.isError ? (
+        <EmptyState
+          className="mt-8"
+          role="alert"
+          title="Unable to load categories"
+          description="Check your connection and try again."
+        >
+          <Button variant="secondary" onClick={() => void query.refetch()}>
+            Try again
+          </Button>
+        </EmptyState>
+      ) : null}
+      {query.data?.length === 0 ? (
+        <p className="mt-8 text-sm text-ink-400">No categories available.</p>
+      ) : null}
+      <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {query.data?.map((category, index) => (
           <Link
             to={`/categories/${category.id}`}
             key={category.id}
-            className={`category-card category-${['mint', 'sand', 'blue', 'rose'][index % 4]}`}
+            className="group flex items-center gap-4 rounded-xl border border-line bg-surface p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-primary-200 hover:shadow-sm"
           >
-            <CategoryImage
-              url={
-                previews[index]?.data?.items.find((product) =>
-                  product.image?.contentType.startsWith('image/'),
-                )?.image?.url
-              }
+            <span className="block size-16 shrink-0 overflow-hidden rounded-lg">
+              <CategoryImage
+                url={
+                  previews[index]?.data?.items.find((product) =>
+                    product.image?.contentType.startsWith('image/'),
+                  )?.image?.url
+                }
+              />
+            </span>
+            <h2 className="min-w-0 flex-1 text-sm font-semibold text-ink-900 transition-colors group-hover:text-primary-600">
+              {category.name}
+            </h2>
+            <ArrowRight
+              size={17}
+              className="shrink-0 text-ink-300 transition-all group-hover:translate-x-0.5 group-hover:text-primary-600"
+              aria-hidden="true"
             />
-            <h3>{category.name}</h3>
-            <ArrowRight className="category-arrow" aria-hidden="true" />
           </Link>
         ))}
       </div>

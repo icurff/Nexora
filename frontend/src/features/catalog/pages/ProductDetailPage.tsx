@@ -18,6 +18,8 @@ import { formatVnd, getPublicProduct } from '../services/public-catalog-api.js';
 import { trackEvent } from '../../../services/tracking-api';
 import { ApiError } from '../../../services/api-client.js';
 import { ProductReviews } from '../components/ProductReviews.js';
+import { PageBreadcrumbs } from '../components/catalog-components.js';
+import { Button } from '@/components/ui/button';
 
 type PendingAdd = { variantId?: string; productId?: string; quantity: number };
 
@@ -172,82 +174,92 @@ function ProductDetail({ id }: { id: string }) {
 
   if (query.isPending)
     return (
-      <div className="page-container page-section empty-state" role="status">
-        Loading product...
+      <div
+        className="mx-auto w-full max-w-[1200px] px-4 py-10 sm:px-6 sm:py-12"
+        role="status"
+      >
+        <p className="text-sm text-ink-400">Loading product...</p>
       </div>
     );
   if (query.isError || !product)
     return (
-      <div className="page-container page-section empty-state" role="alert">
-        <h1>
-          {query.error instanceof ApiError && query.error.status === 404
-            ? 'Product not found'
-            : 'Unable to load product'}
-        </h1>
-        <p>
-          {query.error instanceof ApiError && query.error.status === 404
-            ? 'This product does not exist or is no longer available.'
-            : 'Check your connection and try again.'}
-        </p>
-        {!(query.error instanceof ApiError && query.error.status === 404) ? (
-          <button
-            className="button-secondary"
-            onClick={() => void query.refetch()}
-          >
-            Try again
-          </button>
-        ) : null}
-        <Link className="button-primary" to="/products">
-          Back to products
-        </Link>
+      <div
+        className="mx-auto w-full max-w-[1200px] px-4 py-10 sm:px-6 sm:py-12"
+        role="alert"
+      >
+        <div className="rounded-xl border border-dashed border-line-strong bg-surface px-6 py-10 text-center">
+          <h1 className="text-2xl font-bold tracking-tight text-ink-950">
+            {query.error instanceof ApiError && query.error.status === 404
+              ? 'Product not found'
+              : 'Unable to load product'}
+          </h1>
+          <p className="mt-2 text-sm text-ink-400">
+            {query.error instanceof ApiError && query.error.status === 404
+              ? 'This product does not exist or is no longer available.'
+              : 'Check your connection and try again.'}
+          </p>
+          <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
+            {!(query.error instanceof ApiError && query.error.status === 404) ? (
+              <Button
+                variant="secondary"
+                onClick={() => void query.refetch()}
+              >
+                Try again
+              </Button>
+            ) : null}
+            <Button asChild>
+              <Link to="/products">Back to products</Link>
+            </Button>
+          </div>
+        </div>
       </div>
     );
 
   return (
-    <div className="page-container page-section">
-      <nav className="breadcrumbs product-breadcrumbs" aria-label="Breadcrumb">
-        <Link to="/">Home</Link>
-        <ChevronRight />
-        <Link to="/products">Products</Link>
-        <ChevronRight />
-        <Link
-          className="breadcrumb-category"
-          to={`/categories/${product.category.id}`}
-          title={product.category.name}
-        >
-          {product.category.name}
-        </Link>
-        <ChevronRight />
-        <span
-          className="breadcrumb-current"
-          aria-current="page"
-          title={product.name}
-        >
-          {product.name}
-        </span>
-      </nav>
-      <div className="product-detail-grid">
-        <div className="detail-image">
-          {heroImage &&
-          failedImageUrl !== heroImage.url &&
-          heroImage.contentType.startsWith('video/') ? (
-            <video
-              src={heroImage.url}
-              controls
-              preload="metadata"
-              onError={() => setFailedImageUrl(heroImage.url)}
-            />
-          ) : heroImage && failedImageUrl !== heroImage.url ? (
-            <img
-              src={heroImage.url}
-              alt={heroImage.altText || product.name}
-              onError={() => setFailedImageUrl(heroImage.url)}
-            />
-          ) : (
-            <span className="detail-image-label">No image available</span>
-          )}
+    <div className="mx-auto w-full max-w-[1200px] px-4 py-10 sm:px-6 sm:py-12">
+      <PageBreadcrumbs
+        items={[
+          { label: 'Home', to: '/' },
+          { label: 'Products', to: '/products' },
+          {
+            label: product.category.name,
+            to: `/categories/${product.category.id}`,
+            className: 'max-w-[140px] sm:max-w-[220px] truncate',
+          },
+          {
+            label: product.name,
+            className: 'max-w-[180px] sm:max-w-[280px]',
+          },
+        ]}
+      />
+      <div className="grid items-start gap-8 lg:grid-cols-2 lg:gap-14">
+        <div className="min-w-0">
+          <div className="relative grid aspect-square place-items-center overflow-hidden rounded-2xl bg-surface-2">
+            {heroImage &&
+            failedImageUrl !== heroImage.url &&
+            heroImage.contentType.startsWith('video/') ? (
+              <video
+                src={heroImage.url}
+                controls
+                preload="metadata"
+                onError={() => setFailedImageUrl(heroImage.url)}
+                className="h-full w-full object-contain"
+              />
+            ) : heroImage && failedImageUrl !== heroImage.url ? (
+              <img
+                src={heroImage.url}
+                alt={heroImage.altText || product.name}
+                onError={() => setFailedImageUrl(heroImage.url)}
+                className="h-full w-full object-contain mix-blend-multiply"
+              />
+            ) : (
+              <span className="px-4 text-center text-xs font-medium text-ink-300">
+                No image available
+              </span>
+            )}
+          </div>
           {gallery.length > 1 ? (
-            <div className="detail-thumbnails">
+            <div className="mt-2.5 flex gap-2.5">
               {gallery.map((image) => (
                 <button
                   type="button"
@@ -257,28 +269,54 @@ function ProductDetail({ id }: { id: string }) {
                     setSelectedImageId(image.id);
                     setFailedImageUrl(null);
                   }}
+                  className={`size-16 overflow-hidden rounded-lg border-2 bg-white p-1 transition-colors ${
+                    image.id === heroImage?.id
+                      ? 'border-primary-600'
+                      : 'border-line hover:border-line-strong'
+                  }`}
                 >
                   {image.contentType.startsWith('video/') ? (
-                    <video src={image.url} muted preload="metadata" />
+                    <video
+                      src={image.url}
+                      muted
+                      preload="metadata"
+                      className="h-full w-full object-contain"
+                    />
                   ) : (
-                    <img src={image.url} alt="" />
+                    <img
+                      src={image.url}
+                      alt=""
+                      className="h-full w-full object-contain"
+                    />
                   )}
                 </button>
               ))}
             </div>
           ) : null}
         </div>
-        <div className="detail-copy">
+        <div className="min-w-0">
           <Link
-            className="detail-category"
+            className="inline-flex items-center gap-0.5 self-start rounded-full bg-primary-50 px-3 py-1 text-xs font-semibold text-primary-700 transition-colors hover:bg-primary-100"
             to={`/categories/${product.category.id}`}
           >
-            {product.category.name}{' '}
+            {product.category.name}
             <ChevronRight size={15} aria-hidden="true" />
           </Link>
-          <h1>{product.name}</h1>
-          <div className="detail-rating">
-            <span>
+          <h1 className="mt-3 text-3xl font-bold tracking-tight text-ink-950 sm:text-4xl">
+            {product.name}
+          </h1>
+          <div className="mt-3">
+            <span
+              className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${
+                (selectedVariant?.available ??
+                  (!product.variants.length ? product.available : 0)) > 0
+                  ? 'bg-success-100 text-success-700'
+                  : product.variants.length && !selectedVariant
+                    ? 'bg-warning-100 text-warning-700'
+                    : 'bg-danger-100 text-danger-700'
+              }`}
+            >
+              <span className="size-1.5 rounded-full bg-current" />
               {(selectedVariant?.available ??
                 (!product.variants.length ? product.available : 0)) > 0
                 ? 'In stock'
@@ -287,37 +325,35 @@ function ProductDetail({ id }: { id: string }) {
                   : 'Out of stock'}
             </span>
           </div>
-          <div className="detail-price">
-            <strong>
-              {selectedVariant
-                ? formatVnd(selectedVariant.priceVnd)
-                : product.variants.length
-                  ? (() => {
-                      const relevantVariants = Object.keys(selection).length
-                        ? matchingVariants
-                        : product.variants;
-                      const prices = relevantVariants.map((variant) =>
-                        BigInt(variant.priceVnd),
-                      );
-                      const min = prices.reduce(
-                        (current, price) => (price < current ? price : current),
-                        prices[0] ?? BigInt(product.variants[0].priceVnd),
-                      );
-                      const max = prices.reduce(
-                        (current, price) => (price > current ? price : current),
-                        prices[0] ?? min,
-                      );
-                      if (min === max) return formatVnd(min);
-                      return Object.keys(selection).length
-                        ? `${formatVnd(min)} – ${formatVnd(max)}`
-                        : `From ${formatVnd(min)}`;
-                    })()
-                  : product.priceVnd === null
-                    ? 'Price unavailable'
-                    : formatVnd(product.priceVnd)}
-            </strong>
-          </div>
-          <div className="detail-divider" />
+          <strong className="mt-5 block text-2xl font-bold tabular-nums text-ink-950 sm:text-3xl">
+            {selectedVariant
+              ? formatVnd(selectedVariant.priceVnd)
+              : product.variants.length
+                ? (() => {
+                    const relevantVariants = Object.keys(selection).length
+                      ? matchingVariants
+                      : product.variants;
+                    const prices = relevantVariants.map((variant) =>
+                      BigInt(variant.priceVnd),
+                    );
+                    const min = prices.reduce(
+                      (current, price) => (price < current ? price : current),
+                      prices[0] ?? BigInt(product.variants[0].priceVnd),
+                    );
+                    const max = prices.reduce(
+                      (current, price) => (price > current ? price : current),
+                      prices[0] ?? min,
+                    );
+                    if (min === max) return formatVnd(min);
+                    return Object.keys(selection).length
+                      ? `${formatVnd(min)} – ${formatVnd(max)}`
+                      : `From ${formatVnd(min)}`;
+                  })()
+                : product.priceVnd === null
+                  ? 'Price unavailable'
+                  : formatVnd(product.priceVnd)}
+          </strong>
+          <div className="my-6 h-px bg-line" />
           {pendingAdd &&
           ((pendingAdd.productId &&
             (pendingAdd.productId !== product.id ||
@@ -326,7 +362,10 @@ function ProductDetail({ id }: { id: string }) {
               product.variants.every(
                 (variant) => variant.id !== pendingAdd.variantId,
               ))) ? (
-            <div className="inline-error" role="alert">
+            <div
+              role="alert"
+              className="mt-3 rounded-md border border-danger-200 bg-danger-100/60 px-3.5 py-2.5 text-sm text-danger-700"
+            >
               The selected variant is no longer available. Please choose
               another.
             </div>
@@ -341,9 +380,11 @@ function ProductDetail({ id }: { id: string }) {
                   ),
                 ];
                 return (
-                  <fieldset className="detail-option" key={option.code}>
-                    <legend>{option.label}</legend>
-                    <div className="option-chip-row">
+                  <fieldset className="mt-5 border-0 p-0" key={option.code}>
+                    <legend className="text-sm font-semibold text-ink-700">
+                      {option.label}
+                    </legend>
+                    <div className="mt-2.5 flex flex-wrap gap-2">
                       {values.map((value) => {
                         const enabled = product.variants.some(
                           (variant) => variant.options[option.code] === value,
@@ -353,7 +394,15 @@ function ProductDetail({ id }: { id: string }) {
                             type="button"
                             key={value}
                             disabled={!enabled}
-                            className={`option-chip${selection[option.code] === value ? ' selected' : ''}`}
+                            className={`rounded-full border px-4 py-2 text-sm font-medium transition-colors ${
+                              selection[option.code] === value
+                                ? 'border-primary-600 bg-primary-50 text-primary-700'
+                                : 'border-line-strong bg-white text-ink-600 hover:border-primary-200'
+                            }${
+                              !enabled
+                                ? ' cursor-not-allowed opacity-40 line-through'
+                                : ''
+                            }`}
                             onClick={() => chooseOption(option.code, value)}
                           >
                             {value}
@@ -365,18 +414,21 @@ function ProductDetail({ id }: { id: string }) {
                 );
               })
             : null}
-          <div className="detail-buy-row">
-            <div className="quantity-control">
+          <div className="mt-7 flex items-center gap-2.5">
+            <div className="flex h-11 items-center rounded-md border border-line-strong bg-white">
               <button
                 type="button"
                 onClick={() =>
                   setQuantity((current) => Math.max(1, current - 1))
                 }
                 aria-label="Decrease quantity"
+                className="grid size-10 place-items-center text-ink-600 transition-colors hover:text-ink-900"
               >
                 <Minus size={15} />
               </button>
-              <span>{quantity}</span>
+              <span className="w-10 text-center text-sm font-semibold tabular-nums text-ink-800">
+                {quantity}
+              </span>
               <button
                 type="button"
                 onClick={() =>
@@ -389,12 +441,14 @@ function ProductDetail({ id }: { id: string }) {
                   )
                 }
                 aria-label="Increase quantity"
+                className="grid size-10 place-items-center text-ink-600 transition-colors hover:text-ink-900"
               >
                 <Plus size={15} />
               </button>
             </div>
-            <button
-              className="button-primary add-cart-button"
+            <Button
+              size="lg"
+              className="flex-1"
               disabled={
                 (product.variants.length
                   ? !selectedVariant || selectedVariant.available < 1
@@ -405,10 +459,13 @@ function ProductDetail({ id }: { id: string }) {
             >
               <ShoppingCart size={17} />
               {addMutation.isPending ? 'Adding...' : 'Add to cart'}
-            </button>
+            </Button>
           </div>
           {addMutation.isError ? (
-            <div className="inline-error" role="alert">
+            <div
+              role="alert"
+              className="mt-3 rounded-md border border-danger-200 bg-danger-100/60 px-3.5 py-2.5 text-sm text-danger-700"
+            >
               {addErrorCode === 'INSUFFICIENT_STOCK'
                 ? 'There is not enough stock. Please reload the product.'
                 : addErrorStatus === 0
@@ -417,33 +474,57 @@ function ProductDetail({ id }: { id: string }) {
             </div>
           ) : null}
           {notice ? (
-            <div className="inline-success">
-              <Check size={15} />
-              {notice} <Link to="/cart">View cart</Link>
+            <div className="mt-3 flex items-start gap-2 rounded-md border border-success-200 bg-success-100/60 px-3.5 py-2.5 text-sm text-success-700">
+              <Check size={15} className="mt-0.5 shrink-0" />
+              <span>
+                {notice}{' '}
+                <Link
+                  className="font-semibold text-primary-700 underline-offset-2 hover:underline"
+                  to="/cart"
+                >
+                  View cart
+                </Link>
+              </span>
             </div>
           ) : null}
-          <div className="detail-perks">
-            <span>
-              <Truck /> Delivery details at checkout
+          <div className="mt-7 grid grid-cols-1 gap-3 border-t border-line pt-5 sm:grid-cols-3">
+            <span className="flex items-center gap-2 text-xs text-ink-400">
+              <Truck className="size-4 shrink-0 text-primary-600" /> Delivery
+              details at checkout
             </span>
-            <span>
-              <ShieldCheck /> Product options available
+            <span className="flex items-center gap-2 text-xs text-ink-400">
+              <ShieldCheck className="size-4 shrink-0 text-primary-600" />{' '}
+              Product options available
             </span>
-            <span>
-              <PackageCheck /> Items are not reserved in your cart
+            <span className="flex items-center gap-2 text-xs text-ink-400">
+              <PackageCheck className="size-4 shrink-0 text-primary-600" />{' '}
+              Items are not reserved in your cart
             </span>
           </div>
         </div>
       </div>
       <section
-        className="product-description-section"
+        className="mt-14 border-t border-line pt-7 sm:mt-16"
         aria-labelledby="product-description-heading"
       >
-        <h2 id="product-description-heading">Product description</h2>
-        <div className="product-description-content">
+        <h2
+          id="product-description-heading"
+          className="text-2xl font-bold tracking-tight text-ink-950"
+        >
+          Product description
+        </h2>
+        <div className="mt-3 max-w-[78ch]">
           <p
             ref={descriptionRef}
-            className={`product-description-text${descriptionExpanded ? ' is-expanded' : descriptionOverflows ? ' is-faded' : ''}`}
+            className={`whitespace-pre-wrap text-sm leading-relaxed text-ink-600 [overflow-wrap:anywhere] ${
+              descriptionExpanded
+                ? 'max-h-none overflow-hidden'
+                : `max-h-[5.25em] overflow-hidden${
+                    descriptionOverflows
+                      ? ' [mask-image:linear-gradient(to_bottom,#000_40%,transparent_100%)]'
+                      : ''
+                  }`
+            }`}
             id="product-description"
           >
             {product.description}
@@ -451,7 +532,7 @@ function ProductDetail({ id }: { id: string }) {
           {descriptionOverflows || descriptionExpanded ? (
             <button
               type="button"
-              className="description-toggle"
+              className="mt-2 block cursor-pointer border-0 bg-transparent py-1 font-bold text-primary-600 transition-colors hover:text-primary-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500"
               aria-expanded={descriptionExpanded}
               aria-controls="product-description"
               onClick={() => setDescriptionExpanded((value) => !value)}

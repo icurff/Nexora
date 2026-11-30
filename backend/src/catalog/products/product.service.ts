@@ -47,6 +47,61 @@ export type CheckoutSelection = {
   quantity: number;
 };
 
+export type ChatProductFilters = {
+  minPriceVnd?: string;
+  maxPriceVnd?: string;
+  minExclusive?: boolean;
+  maxExclusive?: boolean;
+  requiredOptions?: Record<string, string>;
+  requiredVariantId?: string;
+  includeUnavailable?: boolean;
+};
+
+export type ChatProduct = {
+  sourceId: string;
+  productId: string;
+  variantId: string | null;
+  name: string;
+  priceVnd: string | null;
+  available: number;
+  options: Record<string, string>;
+  imageUrl: string | null;
+  description: string;
+  category: { id: string; name: string };
+};
+
+function chatPriceBound(value: string | undefined) {
+  if (value === undefined) return undefined;
+  if (!/^(0|[1-9]\d*)$/.test(value))
+    throw new BadRequestException({ code: 'INVALID_CHAT_PRICE_FILTER' });
+  return BigInt(value);
+}
+
+function chatOptions(value: Prisma.JsonValue): Record<string, string> {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
+  return Object.fromEntries(
+    Object.entries(value).flatMap(([code, option]) =>
+      typeof option === 'string' ? [[code, option]] : [],
+    ),
+  );
+}
+
+function chatText(value: string) {
+  return normalized(value);
+}
+
+function chatOptionGroup(value: string) {
+  const key = chatText(value).replace(/\s/g, '');
+  const groups = {
+    color: ['color', 'colors', 'colour', 'colours', 'mau', 'mausac'],
+    size: ['size', 'sizetext', 'kichco', 'kichthuoc'],
+  };
+  return (
+    Object.entries(groups).find(([, aliases]) => aliases.includes(key))?.[0] ??
+    key
+  );
+}
+
 function checkoutOptionSnapshot(
   config: Prisma.JsonValue,
   options: Prisma.JsonValue,
@@ -654,6 +709,181 @@ export class ProductService {
       total,
       totalPages: Math.ceil(total / pageSize),
     };
+  }
+
+  async resolveChatProducts(
+    sourceIds: string[],
+    filters: ChatProductFilters = {},
+  ): Promise<ChatProduct[]> {
+    const sourceOrder = [...new Set(sourceIds.filter((id) => id.length > 0))];
+    if (sourceOrder.length === 0) return [];
+
+    const minPrice = chatPriceBound(filters.minPriceVnd);
+    const maxPrice = chatPriceBound(filters.maxPriceVnd);
+    if (minPrice !== undefined && maxPrice !== undefined && minPrice > maxPrice)
+      throw new BadRequestException({ code: 'INVALID_CHAT_PRICE_RANGE' });
+
+    const requiredOptions = Object.entries(filters.requiredOptions ?? {}).map(
+      ([code, value]) => [chatOptionGroup(code), chatText(value)] as const,
+    );
+    const products = await this.repository.publicChatProducts(sourceOrder);
+    const productsBySourceId = new Map(
+      products.flatMap((product) =>
+        product.retailrocketItemId
+          ? [[product.retailrocketItemId, product] as const]
+          : [],
+      ),
+    );
+
+    return sourceOrder.flatMap((sourceId) => {
+      const product = productsBySourceId.get(sourceId);
+      if (!product) return [];
+
+      const optionLabelsByCode = new Map(
+        optionConfigResponse(product.optionConfig).options.map((option) => [
+          chatText(option.code),
+          chatText(option.label),
+        ]),
+      );
+      const variants = product.variants
+        .filter((variant) => !variant.deletedAt)
+        .filter(
+          (variant) =>
+            !filters.requiredVariantId ||
+            variant.id.toString() === filters.requiredVariantId,
+        )
+        .map((variant) => {
+          const options = chatOptions(variant.options);
+          const matchesOptions = requiredOptions.every(
+            ([requiredCode, value]) =>
+              Object.entries(options).some(([code, optionValue]) => {
+                const normalizedCode = chatText(code);
+                const label = optionLabelsByCode.get(normalizedCode) ?? '';
+                return (
+                  (chatOptionGroup(normalizedCode) === requiredCode ||
+                    chatOptionGroup(label) === requiredCode) &&
+                  chatText(optionValue) === value
+                );
+              }),
+          );
+          const available = Math.max(
+            0,
+            (variant.inventory?.onHand ?? 0) -
+              (variant.inventory?.reserved ?? 0),
+          );
+          return { variant, options, available, matchesOptions };
+        })
+        .filter(({ matchesOptions }) => matchesOptions)
+        .filter(({ variant }) => {
+          if (minPrice !== undefined) {
+            if (
+              filters.minExclusive
+                ? variant.priceVnd <= minPrice
+                : variant.priceVnd < minPrice
+            )
+              return false;
+          }
+          if (maxPrice !== undefined) {
+            if (
+              filters.maxExclusive
+                ? variant.priceVnd >= maxPrice
+                : variant.priceVnd > maxPrice
+            )
+              return false;
+          }
+          return true;
+        });
+
+      const chosenVariant = variants
+        .filter(({ available }) => filters.includeUnavailable || available > 0)
+        .sort(
+          (left, right) =>
+            Number(right.available > 0) - Number(left.available > 0) ||
+            (left.variant.priceVnd < right.variant.priceVnd
+              ? -1
+              : left.variant.priceVnd > right.variant.priceVnd
+                ? 1
+                : left.variant.id < right.variant.id
+                  ? -1
+                  : left.variant.id > right.variant.id
+                    ? 1
+                    : 0),
+        )[0];
+
+      if (product.variants.length > 0 && !chosenVariant) return [];
+      if (product.variants.length === 0 && requiredOptions.length > 0)
+        return [];
+      if (product.variants.length === 0 && filters.requiredVariantId) return [];
+
+      const productAvailable = Math.max(
+        0,
+        (product.inventory?.onHand ?? 0) - (product.inventory?.reserved ?? 0),
+      );
+      const priceVnd = chosenVariant?.variant.priceVnd ?? product.priceVnd;
+      if (
+        !chosenVariant &&
+        priceVnd !== null &&
+        ((minPrice !== undefined &&
+          (filters.minExclusive
+            ? priceVnd <= minPrice
+            : priceVnd < minPrice)) ||
+          (maxPrice !== undefined &&
+            (filters.maxExclusive
+              ? priceVnd >= maxPrice
+              : priceVnd > maxPrice)))
+      )
+        return [];
+      if (
+        !chosenVariant &&
+        priceVnd === null &&
+        (minPrice !== undefined || maxPrice !== undefined)
+      )
+        return [];
+      if (
+        !chosenVariant &&
+        !filters.includeUnavailable &&
+        productAvailable <= 0
+      )
+        return [];
+
+      const variantImage = chosenVariant
+        ? product.images.find(
+            (image) =>
+              image.variantId === chosenVariant.variant.id &&
+              image.imageAsset.contentType.startsWith('image/'),
+          )
+        : undefined;
+      const productImages = product.images.filter(
+        (image) =>
+          image.variantId === null &&
+          image.imageAsset.contentType.startsWith('image/'),
+      );
+      const image =
+        variantImage ??
+        productImages.find((candidate) => candidate.isPrimary) ??
+        productImages[0] ??
+        product.images.find((candidate) =>
+          candidate.imageAsset.contentType.startsWith('image/'),
+        );
+
+      return [
+        {
+          sourceId,
+          productId: product.id.toString(),
+          variantId: chosenVariant?.variant.id.toString() ?? null,
+          name: product.name,
+          priceVnd: priceVnd?.toString() ?? null,
+          available: chosenVariant?.available ?? productAvailable,
+          options: chosenVariant?.options ?? {},
+          imageUrl: image?.imageAsset.publicUrl ?? null,
+          description: product.description,
+          category: {
+            id: product.category.id.toString(),
+            name: product.category.name,
+          },
+        },
+      ];
+    });
   }
 
   async publicGet(id: string) {

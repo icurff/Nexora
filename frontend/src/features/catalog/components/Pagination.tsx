@@ -1,4 +1,5 @@
-import { ArrowRight } from 'lucide-react';
+import { ArrowLeft, ArrowRight } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 
 export function Pagination({
   page,
@@ -18,21 +19,31 @@ export function Pagination({
     .sort((a, b) => a - b);
 
   return (
-    <nav className="pagination" aria-label={label}>
-      <button
-        className="page-next"
+    <nav
+      className="mt-10 flex flex-wrap items-center justify-center gap-1.5"
+      aria-label={label}
+    >
+      <Button
+        variant="secondary"
+        size="sm"
         disabled={page <= 1}
         onClick={() => onPageChange(page - 1)}
       >
-        Previous
-      </button>
+        <ArrowLeft size={14} /> Previous
+      </Button>
       {pages.map((value, index) => (
-        <span className="pagination-item" key={value}>
+        <span key={value} className="flex items-center gap-1.5">
           {index > 0 && value - pages[index - 1] > 1 ? (
-            <span aria-hidden="true">…</span>
+            <span aria-hidden="true" className="px-0.5 text-sm text-ink-300">
+              …
+            </span>
           ) : null}
           <button
-            className={`page-number${value === page ? ' active' : ''}`}
+            className={`grid h-8 min-w-8 place-items-center rounded-sm px-1.5 text-sm font-medium tabular-nums transition-colors ${
+              value === page
+                ? 'bg-primary-600 text-white'
+                : 'border border-line-strong bg-surface text-ink-600 hover:bg-surface-2 hover:text-ink-900'
+            }`}
             aria-label={`Page ${value}`}
             aria-current={value === page ? 'page' : undefined}
             onClick={() => onPageChange(value)}
@@ -41,13 +52,14 @@ export function Pagination({
           </button>
         </span>
       ))}
-      <button
-        className="page-next"
+      <Button
+        variant="secondary"
+        size="sm"
         disabled={page >= totalPages}
         onClick={() => onPageChange(page + 1)}
       >
-        Next <ArrowRight size={15} aria-hidden="true" />
-      </button>
+        Next <ArrowRight size={14} />
+      </Button>
     </nav>
   );
 }

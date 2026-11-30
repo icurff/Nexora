@@ -1,9 +1,15 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { ChevronRight } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
-import { CatalogProductGrid } from '../components/catalog-components.js';
+import {
+  CatalogProductGrid,
+  CatalogPageHeader,
+  EmptyState,
+  PageBreadcrumbs,
+  ProductGridSkeleton,
+} from '../components/catalog-components.js';
 import { Pagination } from '../components/Pagination.js';
+import { Button } from '@/components/ui/button';
 import {
   getPublicCategories,
   getPublicProducts,
@@ -29,47 +35,62 @@ function CategoryContent({ id }: { id: string }) {
   });
   const category = categories.data?.find((item) => item.id === id);
   return (
-    <div className="page-container page-section">
-      <div className="breadcrumbs">
-        <Link to="/">Home</Link>
-        <ChevronRight />
-        <Link to="/categories">Categories</Link>
-        <ChevronRight />
-        <span>{category?.name ?? 'Category'}</span>
-      </div>
+    <div className="mx-auto w-full max-w-[1200px] px-4 py-10 sm:px-6 sm:py-12">
+      <PageBreadcrumbs
+        items={[
+          { label: 'Home', to: '/' },
+          { label: 'Categories', to: '/categories' },
+          { label: category?.name ?? 'Category' },
+        ]}
+      />
       {categories.isPending || products.isPending ? (
-        <p role="status">Loading category…</p>
+        <>
+          <div className="h-[132px] animate-pulse rounded-2xl bg-surface-2" />
+          <div className="mt-8">
+            <ProductGridSkeleton />
+          </div>
+        </>
       ) : null}
       {categories.isError ||
       (products.isError && (!categories.data || category)) ? (
-        <div className="empty-state" role="alert">
-          <p>Unable to load this category.</p>
-          <button
-            className="button-secondary"
+        <EmptyState
+          role="alert"
+          title="Unable to load this category"
+          description="Check your connection and try again."
+        >
+          <Button
+            variant="secondary"
             onClick={() => {
               void categories.refetch();
               void products.refetch();
             }}
           >
             Try again
-          </button>
-        </div>
+          </Button>
+        </EmptyState>
       ) : null}
       {categories.data && !category && !products.isPending ? (
-        <div className="empty-state">
-          <h1>Category not found</h1>
-          <Link to="/categories">View categories</Link>
-        </div>
+        <EmptyState title="Category not found" description="Browse all categories instead.">
+          <Button asChild variant="secondary">
+            <Link to="/categories">View categories</Link>
+          </Button>
+        </EmptyState>
       ) : null}
       {category && products.data ? (
         <>
-          <div className="catalog-title">
-            <div>
-              <h1>{category.name}</h1>
-              <p>{products.data.total} products</p>
-            </div>
+          <div className="overflow-hidden rounded-2xl bg-gradient-to-r from-primary-50 via-primary-50/60 to-surface-2 p-7 sm:p-9">
+            <CatalogPageHeader
+              title={category.name}
+              meta={
+                <span className="tabular-nums">
+                  {products.data.total} products
+                </span>
+              }
+            />
           </div>
-          <CatalogProductGrid products={products.data.items} />
+          <div className="mt-8">
+            <CatalogProductGrid products={products.data.items} />
+          </div>
           <Pagination
             page={page}
             totalPages={products.data.totalPages}

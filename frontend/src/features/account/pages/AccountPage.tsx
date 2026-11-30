@@ -33,13 +33,16 @@ import {
   useLogout,
   useUpdateProfile,
 } from '../../auth/hooks/useAuthMutations';
-import { Button } from '../../../components/ui/button';
+import { Button } from '@/components/ui/button';
+import { PageBreadcrumbs } from '../../catalog/components/catalog-components.js';
 import { OrdersPage } from '../../orders/pages/OrdersPage.js';
 import { OrderDetailPage } from '../../orders/pages/OrderDetailPage.js';
-import '../../../Account.css';
 import { AddressBook } from '../components/AddressBook';
 
 type AccountSection = 'profile' | 'addresses' | 'orders' | 'security';
+
+const inputClass =
+  'h-10 w-full rounded-md border border-line-strong bg-white px-3 text-sm text-ink-800 outline-none transition-colors placeholder:text-ink-300 focus-visible:border-primary-200 focus-visible:ring-3 focus-visible:ring-primary-100 disabled:cursor-not-allowed disabled:bg-surface-2 disabled:text-ink-400';
 
 export default function AccountPage() {
   const { user } = useAuth();
@@ -147,56 +150,73 @@ export default function AccountPage() {
     ];
 
   return (
-    <div className="page-container account-dashboard page-section">
-      <div className="breadcrumbs">
-        <Link to="/">Home</Link>
-        <ChevronRight />
-        <span>My account</span>
-      </div>
-      <div className="account-dashboard-heading">
+    <div className="mx-auto w-full max-w-[1200px] px-4 py-10 sm:px-6 sm:py-12">
+      <PageBreadcrumbs
+        items={[{ label: 'Home', to: '/' }, { label: 'My account' }]}
+      />
+      <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <span className="section-eyebrow">YOUR ACCOUNT</span>
-          <h1>Hello, {user.fullName.split(' ').slice(-1)[0]}.</h1>
-          <p>Manage your details, orders, and account settings.</p>
+          <span className="text-xs font-bold tracking-[0.14em] text-primary-600 uppercase">
+            YOUR ACCOUNT
+          </span>
+          <h1 className="mt-1.5 text-3xl font-bold tracking-tight text-ink-950">
+            Hello, {user.fullName.split(' ').slice(-1)[0]}.
+          </h1>
+          <p className="mt-1.5 text-sm text-ink-400">
+            Manage your details, orders, and account settings.
+          </p>
         </div>
-        <button
-          className="account-logout"
+        <Button
+          variant="secondary"
+          size="sm"
           onClick={() => void signOut()}
           disabled={logoutMutation.isPending}
         >
           <LogOut size={15} />
           {logoutMutation.isPending ? 'Signing out...' : 'Sign out'}
-        </button>
+        </Button>
       </div>
-      {logoutError ? <Notice>{logoutError}</Notice> : null}
-      <div className="account-dashboard-grid">
-        <aside className="account-sidebar">
-          <div className="account-sidebar-profile">
+      {logoutError ? (
+        <div className="mt-4">
+          <Notice>{logoutError}</Notice>
+        </div>
+      ) : null}
+      <div className="mt-6 grid items-start gap-6 lg:grid-cols-[260px_minmax(0,1fr)]">
+        <aside className="overflow-hidden rounded-xl border border-line bg-surface">
+          <div className="flex items-center gap-3 border-b border-line p-4">
             {user.avatarUrl ? (
               <img
-                className="account-large-avatar account-large-avatar-image"
+                className="size-11 shrink-0 rounded-full object-cover"
                 src={user.avatarUrl}
                 alt={`Profile picture of ${user.fullName}`}
                 referrerPolicy="no-referrer"
               />
             ) : (
-              <span className="account-large-avatar">
+              <span className="grid size-11 shrink-0 place-items-center rounded-full bg-primary-50 text-sm font-bold text-primary-700">
                 {initials(fullName || user.fullName)}
               </span>
             )}
-            <div>
-              <strong>{fullName || user.fullName}</strong>
-              <small>{user.email}</small>
+            <div className="min-w-0 flex-1">
+              <strong className="block truncate text-sm font-semibold text-ink-900">
+                {fullName || user.fullName}
+              </strong>
+              <small className="block truncate text-xs text-ink-400">
+                {user.email}
+              </small>
+              <span className="mt-0.5 block text-xs font-medium text-primary-600">
+                {user.role === 'ADMIN' ? 'Administrator' : 'Customer'}
+              </span>
             </div>
-            <span className="account-role">
-              {user.role === 'ADMIN' ? 'Administrator' : 'Customer'}
-            </span>
           </div>
-          <nav aria-label="Account navigation">
+          <nav aria-label="Account navigation" className="flex flex-col py-1.5">
             {menu.map(({ id, label, icon: Icon }) => (
               <button
                 key={id}
-                className={activeSection === id ? 'active' : ''}
+                className={`flex w-full items-center gap-3 px-4 py-3 text-sm font-medium transition-colors hover:bg-surface-2 hover:text-ink-900 ${
+                  activeSection === id
+                    ? 'bg-primary-50 text-primary-700'
+                    : 'text-ink-500'
+                }`}
                 onClick={() => {
                   navigate(
                     id === 'profile' ? '/account' : id === 'orders' ? '/account/orders' : `/account?section=${id}`,
@@ -205,37 +225,52 @@ export default function AccountPage() {
               >
                 <Icon size={17} />
                 <span>{label}</span>
-                <ChevronRight size={14} />
+                <ChevronRight className="ml-auto size-4 text-ink-300" />
               </button>
             ))}
             {user.role === 'ADMIN' ? (
-              <Link className="account-admin-link" to="/admin">
+              <Link
+                className="flex w-full items-center gap-3 px-4 py-3 text-sm font-medium text-primary-700 transition-colors hover:bg-primary-50"
+                to="/admin"
+              >
                 <ShieldCheck size={17} />
                 <span>Admin area</span>
-                <ArrowRight size={14} />
+                <ArrowRight className="ml-auto size-4 text-primary-300" />
               </Link>
             ) : null}
           </nav>
         </aside>
-        <section className="account-content">
+        <section className="min-w-0">
           {activeSection === 'profile' ? (
-            <div className="account-panel">
-              <div className="account-panel-title">
+            <div className="rounded-xl border border-line bg-surface p-5 sm:p-6">
+              <div className="flex items-start justify-between gap-4 border-b border-line pb-5">
                 <div>
-                  <span className="section-eyebrow">YOUR PROFILE</span>
-                  <h2>Personal information</h2>
-                  <p>Update your contact details.</p>
+                  <span className="text-xs font-bold tracking-[0.14em] text-primary-600 uppercase">
+                    YOUR PROFILE
+                  </span>
+                  <h2 className="mt-1.5 text-xl font-bold tracking-tight text-ink-950">
+                    Personal information
+                  </h2>
+                  <p className="mt-1 text-sm text-ink-400">
+                    Update your contact details.
+                  </p>
                 </div>
                 {user ? (
-                  <span className="subtle-icon" aria-hidden="true">
-                    <Pencil size={16} />
+                  <span
+                    aria-hidden="true"
+                    className="grid size-10 shrink-0 place-items-center rounded-lg bg-surface-2 text-ink-400"
+                  >
+                    <Pencil className="size-4" />
                   </span>
                 ) : null}
               </div>
-              <form className="profile-form" onSubmit={saveProfile}>
-                <label>
-                  Full name
+              <form className="grid gap-4 pt-5 sm:grid-cols-2" onSubmit={saveProfile}>
+                <label className="flex flex-col gap-1.5">
+                  <span className="text-sm font-medium text-ink-700">
+                    Full name
+                  </span>
                   <input
+                    className={inputClass}
                     value={fullName}
                     required
                     minLength={1}
@@ -246,13 +281,16 @@ export default function AccountPage() {
                     }}
                   />
                 </label>
-                <label>
-                  Email
-                  <input value={user.email} disabled />
+                <label className="flex flex-col gap-1.5">
+                  <span className="text-sm font-medium text-ink-700">Email</span>
+                  <input className={inputClass} value={user.email} disabled />
                 </label>
-                <label>
-                  Phone number
+                <label className="flex flex-col gap-1.5">
+                  <span className="text-sm font-medium text-ink-700">
+                    Phone number
+                  </span>
                   <input
+                    className={inputClass}
                     value={phone}
                     maxLength={30}
                     disabled={profileMutation.isPending}
@@ -262,9 +300,12 @@ export default function AccountPage() {
                     placeholder="Enter phone number"
                   />
                 </label>
-                <label>
-                  Account created
+                <label className="flex flex-col gap-1.5">
+                  <span className="text-sm font-medium text-ink-700">
+                    Account created
+                  </span>
                   <input
+                    className={inputClass}
                     value={new Date(user.createdAt).toLocaleDateString(
                       'vi-VN',
                       { timeZone: 'Asia/Ho_Chi_Minh' },
@@ -272,8 +313,11 @@ export default function AccountPage() {
                     disabled
                   />
                 </label>
-                <div className="profile-form-footer">
-                  <span aria-live="polite">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4 sm:col-span-2">
+                  <span
+                    aria-live="polite"
+                    className="inline-flex items-center gap-1 text-xs text-success-600"
+                  >
                     {profileSaved ? (
                       <>
                         <Check size={14} /> Changes saved.
@@ -281,8 +325,7 @@ export default function AccountPage() {
                     ) : null}
                   </span>
                   {user ? (
-                    <button
-                      className="button-primary"
+                    <Button
                       type="submit"
                       disabled={
                         profileMutation.isPending ||
@@ -291,16 +334,18 @@ export default function AccountPage() {
                     >
                       {profileMutation.isPending ? 'Saving...' : 'Save changes'}{' '}
                       <ArrowRight size={15} />
-                    </button>
+                    </Button>
                   ) : null}
                 </div>
                 {profileMutation.error ? (
-                  <Notice>
-                    {errorMessage(
-                      profileMutation.error,
-                      'Unable to save your profile. Please try again.',
-                    )}
-                  </Notice>
+                  <div className="sm:col-span-2">
+                    <Notice>
+                      {errorMessage(
+                        profileMutation.error,
+                        'Unable to save your profile. Please try again.',
+                      )}
+                    </Notice>
+                  </div>
                 ) : null}
               </form>
             </div>
@@ -310,19 +355,27 @@ export default function AccountPage() {
             orderId ? <OrderDetailPage key={orderId} id={orderId} /> : <OrdersPage />
           ) : null}
           {activeSection === 'security' ? (
-            <div className="account-panel">
-              <div className="account-panel-title">
+            <div className="rounded-xl border border-line bg-surface p-5 sm:p-6">
+              <div className="flex items-start justify-between gap-4 border-b border-line pb-5">
                 <div>
-                  <span className="section-eyebrow">ACCOUNT SECURITY</span>
-                  <h2>Security & sign-in</h2>
-                  <p>Keep your account safe and private.</p>
+                  <span className="text-xs font-bold tracking-[0.14em] text-primary-600 uppercase">
+                    ACCOUNT SECURITY
+                  </span>
+                  <h2 className="mt-1.5 text-xl font-bold tracking-tight text-ink-950">
+                    Security & sign-in
+                  </h2>
+                  <p className="mt-1 text-sm text-ink-400">
+                    Keep your account safe and private.
+                  </p>
                 </div>
-                <span className="security-shield">
-                  <ShieldCheck />
+                <span
+                  aria-hidden="true"
+                  className="grid size-10 shrink-0 place-items-center rounded-lg bg-primary-50 text-primary-600"
+                >
+                  <ShieldCheck className="size-5" />
                 </span>
               </div>
-              <div className="account-password-section">
-              
+              <div className="grid gap-4 pt-5">
                 {changePasswordMutation.error ? (
                   <Notice>
                     {errorMessage(
@@ -332,7 +385,7 @@ export default function AccountPage() {
                   </Notice>
                 ) : null}
                 <form
-                  className="account-password-form"
+                  className="grid gap-4"
                   onSubmit={handleSubmit(submitPassword)}
                 >
                   <PasswordField
@@ -349,7 +402,7 @@ export default function AccountPage() {
                       )
                     }
                   />
-                  <div className="password-row">
+                  <div className="grid gap-4 sm:grid-cols-2">
                     <PasswordField
                       label="New password"
                       autoComplete="new-password"
@@ -383,13 +436,12 @@ export default function AccountPage() {
                       }
                     />
                   </div>
-                  <div className="password-form-footer">
-                    <span>
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
+                    <span className="text-xs text-ink-400">
                       You will need to sign in again after changing your
                       password.
                     </span>
                     <Button
-                      className="primary-button"
                       type="submit"
                       disabled={changePasswordMutation.isPending}
                     >

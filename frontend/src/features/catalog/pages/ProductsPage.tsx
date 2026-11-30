@@ -1,8 +1,14 @@
 import { useQuery } from '@tanstack/react-query';
-import { ChevronRight } from 'lucide-react';
-import { Link, useSearchParams } from 'react-router-dom';
-import { CatalogProductGrid } from '../components/catalog-components.js';
+import { useSearchParams } from 'react-router-dom';
+import {
+  CatalogProductGrid,
+  CatalogPageHeader,
+  EmptyState,
+  PageBreadcrumbs,
+  ProductGridSkeleton,
+} from '../components/catalog-components.js';
 import { Pagination } from '../components/Pagination.js';
+import { Button } from '@/components/ui/button';
 import { getPublicProducts } from '../services/public-catalog-api.js';
 
 export function ProductsPage() {
@@ -21,40 +27,39 @@ export function ProductsPage() {
   const result = products.data;
 
   return (
-    <div className="page-container page-section">
-      <div className="breadcrumbs">
-        <Link to="/">Home</Link>
-        <ChevronRight />
-        <span>Products</span>
-      </div>
-      <div className="catalog-title">
-        <div>
-          <span className="section-eyebrow">NEXORA STORE</span>
-          <h1>All products</h1>
-          <p>Explore products selected for you.</p>
-        </div>
-      </div>
+    <div className="mx-auto w-full max-w-[1200px] px-4 py-10 sm:px-6 sm:py-12">
+      <PageBreadcrumbs
+        items={[{ label: 'Home', to: '/' }, { label: 'Products' }]}
+      />
+      <CatalogPageHeader
+        eyebrow="Nexora store"
+        title="All products"
+        description="Explore products selected for you."
+      />
       {products.isPending ? (
-        <div className="empty-state" role="status">
-          Loading products...
+        <div className="mt-8">
+          <ProductGridSkeleton />
         </div>
       ) : products.isError ? (
-        <div className="empty-state" role="alert">
-          <h3>Unable to load products</h3>
-          <p>Check your connection and try again.</p>
-          <button
-            className="button-primary"
-            onClick={() => void products.refetch()}
-          >
-            Try again
-          </button>
-        </div>
+        <EmptyState
+          className="mt-8"
+          role="alert"
+          title="Unable to load products"
+          description="Check your connection and try again."
+        >
+          <Button onClick={() => void products.refetch()}>Try again</Button>
+        </EmptyState>
       ) : (
         <>
-          <div className="catalog-count">
-            <strong>{result?.total ?? 0}</strong> products
+          <p className="mt-6 text-sm text-ink-400">
+            <strong className="font-semibold tabular-nums text-ink-800">
+              {result?.total ?? 0}
+            </strong>{' '}
+            products
+          </p>
+          <div className="mt-4">
+            <CatalogProductGrid products={result?.items ?? []} />
           </div>
-          <CatalogProductGrid products={result?.items ?? []} />
           <Pagination
             page={page}
             totalPages={result?.totalPages ?? 0}

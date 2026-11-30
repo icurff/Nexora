@@ -21,7 +21,8 @@ import {
   type InventoryAdjustment,
   type InventoryRow,
 } from '../services/admin-inventory-api.js';
-import './AdminInventoryPage.css';
+import { Button } from '@/components/ui/button';
+import { Textarea } from '@/components/ui/textarea';
 
 const EMPTY_CATEGORIES: Category[] = [];
 function categoryTree(
@@ -83,11 +84,23 @@ function readPendingAdjustment(
   return null;
 }
 
+const inputClass =
+  'h-10 w-full rounded-md border border-line-strong bg-white px-3 text-sm text-ink-800 outline-none transition-colors placeholder:text-ink-300 focus-visible:border-primary-200 focus-visible:ring-3 focus-visible:ring-primary-100 disabled:cursor-not-allowed disabled:bg-surface-2 disabled:text-ink-400';
+const labelClass = 'flex flex-col gap-1.5 text-sm font-medium text-ink-700';
+const errorNotice =
+  'rounded-md border border-danger-200 bg-danger-100/60 px-3.5 py-2.5 text-sm text-danger-700';
+const successNotice =
+  'rounded-md border border-success-200 bg-success-100/60 px-3.5 py-2.5 text-sm text-success-700';
+const statusPill: Record<string, string> = {
+  active: 'bg-success-100 text-success-700',
+  inactive: 'bg-surface-3 text-ink-600',
+};
+
 export function AdminInventoryPage() {
   const [params, setParams] = useSearchParams();
   const skuId = params.get('skuId');
   return (
-    <main className="admin-inventory-page">
+    <main className="px-4 py-8 sm:px-6 lg:px-8">
       {skuId ? (
         <InventoryDetail
           skuId={skuId}
@@ -152,33 +165,42 @@ function InventoryList({
 
   return (
     <>
-      <div className="admin-inventory-heading">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1>Manage inventory</h1>
-          <p>Track stock by SKU or directly by product.</p>
+          <h1 className="text-2xl font-bold tracking-tight text-ink-950 sm:text-3xl">
+            Manage inventory
+          </h1>
+          <p className="mt-1 text-sm text-ink-400">
+            Track stock by SKU or directly by product.
+          </p>
         </div>
-        <div className="inventory-count">
-          <PackageCheck size={17} />
+        <div className="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-3.5 py-1.5 text-sm font-medium text-ink-600">
+          <PackageCheck className="size-4 text-primary-600" />
           <span>{query.data?.total ?? '—'} items</span>
         </div>
       </div>
-      <form className="inventory-filters" onSubmit={submit}>
-        <label className="inventory-search">
+      <form
+        className="mt-4 grid gap-3 rounded-xl border border-line bg-surface p-4 sm:grid-cols-2 lg:grid-cols-[minmax(220px,1.6fr)_repeat(3,minmax(130px,1fr))_auto] lg:items-end"
+        onSubmit={submit}
+      >
+        <label className={labelClass}>
           <span>Search products or SKU codes</span>
-          <div>
-            <Search size={16} />
+          <div className="relative">
+            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-300" />
             <input
               value={q}
               onChange={(event) => setQ(event.target.value)}
               placeholder="Product name, NX-SKU…"
+              className={`${inputClass} pl-9`}
             />
           </div>
         </label>
-        <label>
+        <label className={labelClass}>
           <span>Category</span>
           <select
             value={categoryId}
             onChange={(event) => setCategoryId(event.target.value)}
+            className={inputClass}
           >
             <option value="">All categories</option>
             {categories.map(({ item, depth }) => (
@@ -189,37 +211,41 @@ function InventoryList({
             ))}
           </select>
         </label>
-        <label>
+        <label className={labelClass}>
           <span>Product</span>
           <select
             value={status}
             onChange={(event) => setStatus(event.target.value)}
+            className={inputClass}
           >
             <option value="">All statuses</option>
             <option value="ACTIVE">Active</option>
             <option value="INACTIVE">Inactive</option>
           </select>
         </label>
-        <label>
+        <label className={labelClass}>
           <span>Stock status</span>
           <select
             value={availability}
             onChange={(event) => setAvailability(event.target.value)}
+            className={inputClass}
           >
             <option value="">All</option>
             <option value="IN_STOCK">In stock</option>
             <option value="OUT_OF_STOCK">Out of stock</option>
           </select>
         </label>
-        <button className="inventory-primary" type="submit">
-          <Search size={15} /> Filter
-        </button>
+        <Button type="submit">
+          <Search /> Filter
+        </Button>
       </form>
       {params.get('productId') ? (
-        <div className="inventory-product-filter">
+        <div className="mt-4 flex flex-wrap items-center gap-2 text-sm text-ink-600">
           Filtering by product{' '}
-          <button
+          <Button
             type="button"
+            variant="secondary"
+            size="xs"
             onClick={() => {
               const next = new URLSearchParams(params);
               next.delete('productId');
@@ -228,95 +254,131 @@ function InventoryList({
             }}
           >
             Clear filter
-          </button>
+          </Button>
         </div>
       ) : null}
       {query.isPending ? (
-        <div className="inventory-state">
-          <LoaderCircle className="inventory-spin" /> Loading inventory…
+        <div className="mt-4 flex items-center gap-2 text-sm text-ink-400">
+          <LoaderCircle className="size-4 animate-spin" /> Loading inventory…
         </div>
       ) : query.isError ? (
-        <div className="inventory-state inventory-state-error">
-          {inventoryErrorMessage(query.error)}{' '}
-          <button onClick={() => void query.refetch()}>Try again</button>
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+          <p role="alert" className={errorNotice}>
+            {inventoryErrorMessage(query.error)}
+          </p>
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => void query.refetch()}
+          >
+            Try again
+          </Button>
         </div>
       ) : !query.data?.items.length ? (
-        <div className="inventory-state">
+        <div className="mt-4 rounded-xl border border-line bg-surface px-4 py-10 text-center text-sm text-ink-400">
           No matching inventory items found.
         </div>
       ) : (
         <>
-          <div className="inventory-table-wrap">
-            <table className="inventory-table">
-              <thead>
+          <div className="mt-4 overflow-x-auto rounded-xl border border-line bg-surface">
+            <table className="w-full min-w-[860px] border-collapse text-sm">
+              <thead className="bg-surface-2 text-left">
                 <tr>
-                  <th>Product / SKU</th>
-                  <th>Options</th>
-                  <th>Status</th>
-                  <th>On hand</th>
-                  <th>Reserved</th>
-                  <th>Available</th>
-                  <th>Updated</th>
+                  <th className="px-4 py-3 text-xs font-semibold whitespace-nowrap tracking-wide text-ink-400 uppercase">
+                    Product / SKU
+                  </th>
+                  <th className="px-4 py-3 text-xs font-semibold whitespace-nowrap tracking-wide text-ink-400 uppercase">
+                    Options
+                  </th>
+                  <th className="px-4 py-3 text-xs font-semibold whitespace-nowrap tracking-wide text-ink-400 uppercase">
+                    Status
+                  </th>
+                  <th className="px-4 py-3 text-xs font-semibold whitespace-nowrap tracking-wide text-ink-400 uppercase">
+                    On hand
+                  </th>
+                  <th className="px-4 py-3 text-xs font-semibold whitespace-nowrap tracking-wide text-ink-400 uppercase">
+                    Reserved
+                  </th>
+                  <th className="px-4 py-3 text-xs font-semibold whitespace-nowrap tracking-wide text-ink-400 uppercase">
+                    Available
+                  </th>
+                  <th className="px-4 py-3 text-xs font-semibold whitespace-nowrap tracking-wide text-ink-400 uppercase">
+                    Updated
+                  </th>
                   <th></th>
                 </tr>
               </thead>
               <tbody>
                 {query.data.items.map((row) => (
-                  <tr key={`${row.kind}:${row.skuId ?? row.product.id}`}>
-                    <td>
+                  <tr
+                    key={`${row.kind}:${row.skuId ?? row.product.id}`}
+                    className="hover:bg-surface-2/60"
+                  >
+                    <td className="border-t border-line px-4 py-3.5 align-middle">
                       <Link
                         to={`/admin/products/${row.product.id}/edit`}
-                        className="inventory-product-link"
+                        className="flex flex-col gap-0.5 hover:underline"
                       >
-                        <strong>{row.product.name}</strong>
-                        <small>
-                          {row.kind === 'SKU' ? row.sku : 'Product-level stock'} ·{' '}
-                          {row.product.category.name}
+                        <strong className="font-semibold text-ink-900">
+                          {row.product.name}
+                        </strong>
+                        <small className="text-xs text-ink-400">
+                          {row.kind === 'SKU' ? row.sku : 'Product-level stock'}{' '}
+                          · {row.product.category.name}
                         </small>
                       </Link>
                     </td>
-                    <td>{optionsText(row)}</td>
-                    <td>
+                    <td className="border-t border-line px-4 py-3.5 align-middle text-ink-600">
+                      {optionsText(row)}
+                    </td>
+                    <td className="border-t border-line px-4 py-3.5 align-middle">
                       <span
-                        className={`inventory-status ${row.product.status.toLowerCase()}`}
+                        className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${
+                          statusPill[row.product.status.toLowerCase()] ??
+                          'bg-surface-3 text-ink-600'
+                        }`}
                       >
                         {row.product.status === 'ACTIVE'
                           ? 'Active'
                           : 'Inactive'}
                       </span>
                     </td>
-                    <td className="inventory-number">
+                    <td className="border-t border-line px-4 py-3.5 align-middle text-ink-600 tabular-nums">
                       {row.onHand.toLocaleString('vi-VN')}
                     </td>
-                    <td>{row.reserved.toLocaleString('vi-VN')}</td>
+                    <td className="border-t border-line px-4 py-3.5 align-middle text-ink-600 tabular-nums">
+                      {row.reserved.toLocaleString('vi-VN')}
+                    </td>
                     <td
-                      className={
+                      className={`border-t border-line px-4 py-3.5 align-middle tabular-nums ${
                         row.available === 0
-                          ? 'inventory-out'
-                          : 'inventory-number'
-                      }
+                          ? 'font-semibold text-danger-600'
+                          : 'text-ink-600'
+                      }`}
                     >
                       {row.available.toLocaleString('vi-VN')}
                     </td>
-                    <td>{formatTime(row.updatedAt)}</td>
-                    <td>
+                    <td className="border-t border-line px-4 py-3.5 align-middle text-ink-600">
+                      {formatTime(row.updatedAt)}
+                    </td>
+                    <td className="border-t border-line px-4 py-3.5 align-middle">
                       {row.kind === 'SKU' ? (
                         <button
-                          className="inventory-row-link"
+                          className="inline-flex items-center gap-1 text-sm font-medium text-primary-600 hover:underline"
                           onClick={() => {
                             const next = new URLSearchParams(params);
                             next.set('skuId', row.skuId);
                             setParams(next);
                           }}
                         >
-                          Details <ArrowRight size={14} />
+                          Details <ArrowRight className="size-3.5" />
                         </button>
                       ) : (
                         <Link
-                          className="inventory-row-link"
+                          className="inline-flex items-center gap-1 text-sm font-medium text-primary-600 hover:underline"
                           to={`/admin/products/${row.product.id}/edit`}
                         >
-                          Manage <ArrowRight size={14} />
+                          Manage <ArrowRight className="size-3.5" />
                         </Link>
                       )}
                     </td>
@@ -325,21 +387,28 @@ function InventoryList({
               </tbody>
             </table>
           </div>
-          <div className="inventory-pagination">
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm text-ink-400">
             <span>
               Page {query.data.page} / {Math.max(1, query.data.totalPages)} ·{' '}
               {query.data.total} items
             </span>
-            <div>
-              <button disabled={page <= 1} onClick={() => changePage(page - 1)}>
+            <div className="flex items-center gap-2">
+              <Button
+                variant="secondary"
+                size="sm"
+                disabled={page <= 1}
+                onClick={() => changePage(page - 1)}
+              >
                 Previous
-              </button>
-              <button
+              </Button>
+              <Button
+                variant="secondary"
+                size="sm"
                 disabled={page >= query.data.totalPages}
                 onClick={() => changePage(page + 1)}
               >
                 Next
-              </button>
+              </Button>
             </div>
           </div>
         </>
@@ -474,17 +543,19 @@ function InventoryDetail({
 
   if (detail.isPending)
     return (
-      <div className="inventory-state">
-        <LoaderCircle className="inventory-spin" /> Loading SKU…
+      <div className="flex items-center gap-2 text-sm text-ink-400">
+        <LoaderCircle className="size-4 animate-spin" /> Loading SKU…
       </div>
     );
   if (detail.isError || !row)
     return (
-      <div className="inventory-state inventory-state-error">
-        <button onClick={onBack}>
-          <ArrowLeft size={15} /> Back to list
-        </button>{' '}
-        {inventoryErrorMessage(detail.error)}
+      <div className="flex flex-wrap items-center gap-3">
+        <Button variant="ghost" size="sm" onClick={onBack}>
+          <ArrowLeft className="size-3.5" /> Back to list
+        </Button>
+        <p role="alert" className={errorNotice}>
+          {inventoryErrorMessage(detail.error)}
+        </p>
       </div>
     );
   const delta =
@@ -494,55 +565,73 @@ function InventoryDetail({
 
   return (
     <>
-      <button className="inventory-back" onClick={onBack}>
-        <ArrowLeft size={15} /> Inventory list
-      </button>
-      <div className="admin-inventory-heading inventory-detail-heading">
+      <Button variant="ghost" size="sm" onClick={onBack}>
+        <ArrowLeft className="size-3.5" /> Inventory list
+      </Button>
+      <div className="mt-4 flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1>{row.product.name}</h1>
-          <p>
+          <h1 className="text-2xl font-bold tracking-tight text-ink-950 sm:text-3xl">
+            {row.product.name}
+          </h1>
+          <p className="mt-1 text-sm text-ink-400">
             {row.sku} · {optionsText(row)} ·{' '}
-            <Link to={`/admin/products/${row.product.id}/edit`}>
+            <Link
+              to={`/admin/products/${row.product.id}/edit`}
+              className="font-medium text-primary-600 hover:underline"
+            >
               Open product
             </Link>
           </p>
         </div>
         <span
-          className={`inventory-status ${row.product.status.toLowerCase()}`}
+          className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${
+            statusPill[row.product.status.toLowerCase()] ??
+            'bg-surface-3 text-ink-600'
+          }`}
         >
           {row.product.status === 'ACTIVE' ? 'Active' : 'Inactive'}
         </span>
       </div>
-      <div className="inventory-metrics">
-        <article>
-          <span>On hand</span>
-          <strong>{row.onHand.toLocaleString('vi-VN')}</strong>
+      <div className="mt-4 grid gap-4 sm:grid-cols-3">
+        <article className="rounded-xl border border-line bg-surface p-4">
+          <span className="text-xs font-medium text-ink-400">On hand</span>
+          <strong className="mt-1.5 block text-xl font-bold tabular-nums text-ink-950">
+            {row.onHand.toLocaleString('vi-VN')}
+          </strong>
         </article>
-        <article>
-          <span>Reserved</span>
-          <strong>{row.reserved.toLocaleString('vi-VN')}</strong>
+        <article className="rounded-xl border border-line bg-surface p-4">
+          <span className="text-xs font-medium text-ink-400">Reserved</span>
+          <strong className="mt-1.5 block text-xl font-bold tabular-nums text-ink-950">
+            {row.reserved.toLocaleString('vi-VN')}
+          </strong>
         </article>
-        <article>
-          <span>Available</span>
-          <strong>{row.available.toLocaleString('vi-VN')}</strong>
+        <article className="rounded-xl border border-line bg-surface p-4">
+          <span className="text-xs font-medium text-ink-400">Available</span>
+          <strong className="mt-1.5 block text-xl font-bold tabular-nums text-ink-950">
+            {row.available.toLocaleString('vi-VN')}
+          </strong>
         </article>
       </div>
       {row.deleted ? (
-        <div className="inventory-notice">
-          This SKU has been deleted. Stock and history remain visible, but cannot be adjusted.
+        <div className="mt-4 rounded-md border border-warning-100 bg-warning-100/60 px-3.5 py-2.5 text-sm text-warning-700">
+          This SKU has been deleted. Stock and history remain visible, but
+          cannot be adjusted.
         </div>
       ) : (
-        <form className="inventory-adjust-form" onSubmit={submit}>
-          <div className="inventory-section-heading">
-            <div>
-              <h2>Adjust stock</h2>
-              <p>
-                Each change is recorded with the admin account and reason.
-              </p>
-            </div>
+        <form
+          className="mt-4 rounded-xl border border-line bg-surface p-5"
+          onSubmit={submit}
+        >
+          <div>
+            <h2 className="text-base font-semibold text-ink-900">
+              Adjust stock
+            </h2>
+            <p className="mt-1 text-xs text-ink-400">
+              Each change is recorded with the admin account and reason.
+            </p>
           </div>
-          <div className="inventory-form-grid">
-            <label>
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            <label className={labelClass}>
               Action type
               <select
                 value={type}
@@ -550,13 +639,14 @@ function InventoryDetail({
                   setType(event.target.value as InventoryAdjustment['type']);
                   setError('');
                 }}
+                className={inputClass}
               >
                 <option value="RESTOCK">Restock · add stock</option>
                 <option value="ADJUSTMENT">Adjust stock up or down</option>
                 <option value="STOCKTAKE">Stocktake · set on-hand stock</option>
               </select>
             </label>
-            <label>
+            <label className={labelClass}>
               {type === 'STOCKTAKE'
                 ? 'On-hand stock after stocktake'
                 : type === 'RESTOCK'
@@ -573,11 +663,12 @@ function InventoryDetail({
                     ? String(row.onHand)
                     : 'For example: 12 or -2'
                 }
+                className={inputClass}
               />
             </label>
-            <label className="inventory-reason">
+            <label className={`${labelClass} sm:col-span-2`}>
               Reason
-              <textarea
+              <Textarea
                 value={reason}
                 maxLength={500}
                 onChange={(event) => setReason(event.target.value)}
@@ -585,21 +676,27 @@ function InventoryDetail({
               />
             </label>
           </div>
-          <div className="inventory-preview">
+          <div className="mt-1 rounded-md bg-surface-2 px-3.5 py-2.5 text-sm text-ink-600">
             {type === 'STOCKTAKE' ? (
               <>
                 Expected change:{' '}
-                <strong className={delta < 0 ? 'negative' : ''}>
+                <strong
+                  className={`font-semibold tabular-nums ${
+                    delta < 0 ? 'text-danger-600' : 'text-ink-950'
+                  }`}
+                >
                   {delta > 0 ? '+' : ''}
                   {delta.toLocaleString('vi-VN')}
                 </strong>{' '}
                 · Stock after stocktake:{' '}
-                <strong>{Number(quantity || 0).toLocaleString('vi-VN')}</strong>
+                <strong className="font-semibold tabular-nums text-ink-950">
+                  {Number(quantity || 0).toLocaleString('vi-VN')}
+                </strong>
               </>
             ) : (
               <>
                 Expected stock after adjustment:{' '}
-                <strong>
+                <strong className="font-semibold tabular-nums text-ink-950">
                   {(
                     row.onHand +
                     (type === 'RESTOCK'
@@ -611,27 +708,23 @@ function InventoryDetail({
             )}
           </div>
           {error ? (
-            <div className="inventory-form-message error" role="alert">
+            <div className={`mt-3 ${errorNotice}`} role="alert">
               {error}
             </div>
           ) : null}
           {success ? (
-            <div className="inventory-form-message success" role="status">
+            <div className={`mt-3 ${successNotice}`} role="status">
               {success}
             </div>
           ) : null}
-          <button
-            className="inventory-primary"
-            type="submit"
-            disabled={mutation.isPending}
-          >
+          <Button className="mt-4" type="submit" disabled={mutation.isPending}>
             {mutation.isPending ? (
-              <LoaderCircle className="inventory-spin" size={15} />
+              <LoaderCircle className="size-4 animate-spin" />
             ) : (
-              <PackageCheck size={15} />
+              <PackageCheck />
             )}{' '}
             {mutation.isPending ? 'Saving…' : 'Confirm adjustment'}
-          </button>
+          </Button>
         </form>
       )}
     </>

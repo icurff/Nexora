@@ -42,9 +42,8 @@ import { AdminOrdersPage } from './features/admin/pages/AdminOrdersPage.js';
 import { AdminCustomersPage } from './features/admin/pages/AdminCustomersPage.js';
 import GoogleCallbackPage from './features/auth/pages/GoogleCallbackPage.js';
 import { CheckoutPaymentPage } from './features/checkout/pages/CheckoutPaymentPage.js';
+import { NotFoundPage } from './features/content/pages/NotFoundPage.js';
 import './App.css';
-import './Store.css';
-import './Brand.css';
 
 function ScrollToTop() {
   const { pathname, search, hash } = useLocation();
@@ -175,7 +174,7 @@ export default function App() {
               />
             </Route>
           </Route>
-          <Route path="*" element={<Navigate to="/" replace />} />
+          <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </AuthProvider>
     </BrowserRouter>

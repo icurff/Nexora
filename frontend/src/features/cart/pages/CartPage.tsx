@@ -4,7 +4,6 @@ import { useQueryClient } from '@tanstack/react-query';
 import {
   ArrowLeft,
   ArrowRight,
-  ChevronRight,
   Minus,
   Plus,
   ShoppingBag,
@@ -20,6 +19,11 @@ import {
 import { cartKey } from '../hooks/useCart.js';
 import type { CartItem } from '../services/cart-api.js';
 import { formatVnd } from '../../catalog/services/public-catalog-api.js';
+import {
+  EmptyState,
+  PageBreadcrumbs,
+} from '../../catalog/components/catalog-components.js';
+import { Button } from '@/components/ui/button';
 
 function optionSummary(
   options: Record<string, string>,
@@ -120,77 +124,87 @@ export function CartPage() {
   const errorCode = (error as { code?: string } | null)?.code;
 
   return (
-    <div className="page-container page-section">
-      <div className="breadcrumbs">
-        <Link to="/">Home</Link>
-        <ChevronRight />
-        <span>Cart</span>
-      </div>
-      <div className="catalog-title">
-        <div>
-          <span className="section-eyebrow">YOUR CART</span>
-          <h1>Your selected items</h1>
-          <p>
-            {items.reduce((sum, item) => sum + item.quantity, 0)} items in your
-            cart
+    <div className="mx-auto w-full max-w-[1200px] px-4 py-10 sm:px-6 sm:py-12">
+      <PageBreadcrumbs
+        items={[{ label: 'Home', to: '/' }, { label: 'Cart' }]}
+      />
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="min-w-0">
+          <span className="text-xs font-bold tracking-[0.14em] text-primary-600 uppercase">
+            YOUR CART
+          </span>
+          <h1 className="mt-1.5 text-3xl font-bold tracking-tight text-ink-950 sm:text-4xl">
+            Your selected items
+          </h1>
+          <p className="mt-1.5 text-sm text-ink-400">
+            <span className="tabular-nums">
+              {items.reduce((sum, item) => sum + item.quantity, 0)}
+            </span>{' '}
+            items in your cart
           </p>
         </div>
       </div>
       {status === 'loading' || cartQuery.isPending ? (
-        <div className="empty-state" role="status">
+        <p role="status" className="mt-6 text-sm text-ink-400">
           Loading cart...
-        </div>
+        </p>
       ) : null}
       {status === 'unauthenticated' ? (
-        <div className="empty-state">
-          <ShoppingBag />
-          <h3>Sign in to view your cart</h3>
-          <p>Your cart is saved to your account.</p>
-          <Link
-            className="button-primary"
-            to="/login"
-            state={{ from: { pathname: '/cart' } }}
-          >
-            Sign in
-          </Link>
-        </div>
+        <EmptyState
+          className="mt-6"
+          icon={ShoppingBag}
+          title="Sign in to view your cart"
+          description="Your cart is saved to your account."
+        >
+          <Button asChild>
+            <Link to="/login" state={{ from: { pathname: '/cart' } }}>
+              Sign in
+            </Link>
+          </Button>
+        </EmptyState>
       ) : null}
       {cartQuery.isError && status === 'authenticated' && user ? (
-        <div className="empty-state" role="alert">
-          <h3>Unable to load your cart</h3>
-          <p>Check your connection and try again.</p>
-          <button
-            className="button-primary"
-            onClick={() => void cartQuery.refetch()}
-          >
-            Try again
-          </button>
-        </div>
+        <EmptyState
+          className="mt-6"
+          role="alert"
+          title="Unable to load your cart"
+          description="Check your connection and try again."
+        >
+          <Button onClick={() => void cartQuery.refetch()}>Try again</Button>
+        </EmptyState>
       ) : null}
       {cart && items.length === 0 ? (
-        <div className="empty-state">
-          <ShoppingBag />
-          <h3>Your cart is empty</h3>
-          <p>Start with something you love.</p>
-          <Link className="button-primary" to="/products">
-            Explore products <ArrowRight size={16} />
-          </Link>
-        </div>
+        <EmptyState
+          className="mt-6"
+          icon={ShoppingBag}
+          title="Your cart is empty"
+          description="Start with something you love."
+        >
+          <Button asChild>
+            <Link to="/products">
+              Explore products <ArrowRight size={16} />
+            </Link>
+          </Button>
+        </EmptyState>
       ) : null}
       {cart && items.length > 0 ? (
         <>
           {error ? (
-            <div className="inline-error" role="alert">
+            <div
+              role="alert"
+              className="mt-6 rounded-md border border-danger-200 bg-danger-100/60 px-3.5 py-2.5 text-sm text-danger-700"
+            >
               {errorCode === 'INSUFFICIENT_STOCK'
                 ? 'Quantity exceeds available stock. Your cart has been refreshed.'
                 : 'Unable to update the cart. Your cart has been refreshed.'}
             </div>
           ) : null}
-          <div className="cart-layout">
-            <div className="cart-lines">
-              <label className="cart-select-all">
+          <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+            <div className="flex min-w-0 flex-col gap-3">
+              <label className="flex items-center gap-2.5 text-sm font-medium text-ink-700">
                 <input
                   type="checkbox"
+                  className="size-4 accent-primary"
                   checked={
                     eligible.length > 0 &&
                     eligible.every((item) => selectedSet.has(item.id))
@@ -198,7 +212,7 @@ export function CartPage() {
                   onChange={(event) =>
                     setSelectedIds(event.target.checked ? eligibleIds : [])
                   }
-                />{' '}
+                />
                 Select all available items
               </label>
               {items.map((item) => {
@@ -207,11 +221,14 @@ export function CartPage() {
                 return (
                   <article
                     key={item.id}
-                    className={`cart-line${message ? ' cart-line-unavailable' : ''}`}
+                    className={`flex items-start gap-4 rounded-xl border border-line bg-surface p-4 ${
+                      message ? 'opacity-70' : ''
+                    }`}
                   >
-                    <label className="cart-line-select">
+                    <label className="shrink-0 pt-1.5">
                       <input
                         type="checkbox"
+                        className="size-4 accent-primary"
                         disabled={Boolean(message)}
                         checked={selectedSet.has(item.id)}
                         onChange={() => toggleSelected(item.id)}
@@ -220,51 +237,55 @@ export function CartPage() {
                     </label>
                     <Link
                       to={`/products/${item.product.id}`}
-                      className="cart-line-image"
+                      className="grid size-24 shrink-0 place-items-center overflow-hidden rounded-lg bg-surface-2"
                     >
                       {item.product.image ? (
                         <img
                           src={item.product.image.url}
                           alt={item.product.image.altText || item.product.name}
+                          className="h-full w-full object-contain mix-blend-multiply"
                         />
                       ) : (
-                        <span>NEXORA</span>
+                        <span className="px-2 text-center text-[10px] font-bold tracking-[0.14em] text-ink-300">
+                          NEXORA
+                        </span>
                       )}
                     </Link>
-                    <div className="cart-line-info">
+                    <div className="flex min-w-0 flex-1 flex-col items-start gap-1.5">
                       <Link
                         to={`/products/${item.product.id}`}
-                        className="cart-line-name"
+                        className="text-sm font-semibold text-ink-800 transition-colors hover:text-primary-600"
                       >
                         {item.product.name}
                       </Link>
                       {item.variant ? (
-                        <span>
+                        <span className="text-xs text-ink-400">
                           {optionSummary(
-                              item.variant.options,
-                              item.variant.optionLabels,
-                            ) || item.variant.sku}
+                            item.variant.options,
+                            item.variant.optionLabels,
+                          ) || item.variant.sku}
                         </span>
                       ) : null}
                       {message ? (
-                        <strong className="cart-unavailable-message">
+                        <strong className="text-xs font-medium text-danger-600">
                           {message}
                         </strong>
                       ) : null}
                       <button
-                        className="remove-link"
+                        className="mt-1 inline-flex items-center gap-1 text-xs text-ink-400 transition-colors hover:text-danger-600 disabled:pointer-events-none disabled:opacity-55"
                         disabled={pending}
                         onClick={() => void removeItem(item)}
                       >
                         <X size={14} /> Remove
                       </button>
                     </div>
-                    <div className="cart-line-quantity">
-                      <span className="cart-unit-price">
+                    <div className="flex shrink-0 flex-col items-end gap-2.5">
+                      <span className="text-xs text-ink-400">
                         {formatVnd(item.priceVnd)} / item
                       </span>
-                      <div className="quantity-control">
+                      <div className="flex h-9 items-center rounded-md border border-line-strong bg-white">
                         <button
+                          className="grid size-9 place-items-center text-ink-600 transition-colors hover:text-ink-900 disabled:pointer-events-none disabled:opacity-35"
                           disabled={pending || item.quantity <= 1}
                           onClick={() =>
                             void changeQuantity(item, item.quantity - 1)
@@ -279,6 +300,7 @@ export function CartPage() {
                           inputMode="numeric"
                           defaultValue={item.quantity}
                           disabled={pending}
+                          className="w-9 border-0 bg-transparent text-center text-sm tabular-nums text-ink-800 outline-none disabled:text-ink-400"
                           onBlur={(event) => {
                             const parsed = Number(event.currentTarget.value);
                             if (!Number.isSafeInteger(parsed) || parsed < 1)
@@ -291,6 +313,7 @@ export function CartPage() {
                           }}
                         />
                         <button
+                          className="grid size-9 place-items-center text-ink-600 transition-colors hover:text-ink-900 disabled:pointer-events-none disabled:opacity-35"
                           disabled={pending || item.quantity >= item.available}
                           onClick={() =>
                             void changeQuantity(item, item.quantity + 1)
@@ -300,27 +323,41 @@ export function CartPage() {
                           <Plus size={14} />
                         </button>
                       </div>
-                      <strong>{formatVnd(price)}</strong>
+                      <strong className="text-sm font-bold tabular-nums text-ink-900">
+                        {formatVnd(price)}
+                      </strong>
                     </div>
                   </article>
                 );
               })}
             </div>
-            <aside className="order-summary">
-              <h2>Order subtotal</h2>
-              <div className="summary-row">
-                <span>{activeSelection.length} items selected</span>
-                <span>{formatVnd(subtotal)}</span>
+            <aside className="rounded-xl border border-line bg-surface p-5 lg:sticky lg:top-24">
+              <h2 className="text-base font-semibold text-ink-900">
+                Order subtotal
+              </h2>
+              <div className="mt-2 flex justify-between py-1.5 text-sm">
+                <span className="text-ink-500">
+                  <span className="tabular-nums">
+                    {activeSelection.length}
+                  </span>{' '}
+                  items selected
+                </span>
+                <span className="font-medium tabular-nums text-ink-800">
+                  {formatVnd(subtotal)}
+                </span>
               </div>
-              <div className="summary-row summary-total">
+              <div className="mt-3 flex justify-between border-t border-line pt-3 text-base font-bold text-ink-950">
                 <strong>Subtotal</strong>
-                <strong>{formatVnd(subtotal)}</strong>
+                <strong className="tabular-nums">
+                  {formatVnd(subtotal)}
+                </strong>
               </div>
-              <p className="summary-note">
+              <p className="mt-2 text-xs text-ink-400">
                 Shipping is calculated at checkout.
               </p>
-              <button
-                className="button-primary full-button"
+              <Button
+                size="lg"
+                className="mt-4 w-full"
                 disabled={!activeSelection.length}
                 onClick={() =>
                   navigate('/checkout', {
@@ -329,8 +366,11 @@ export function CartPage() {
                 }
               >
                 Checkout
-              </button>
-              <Link className="continue-link" to="/products">
+              </Button>
+              <Link
+                className="mt-3 flex items-center justify-center gap-1.5 text-sm text-primary-600 transition-colors hover:underline"
+                to="/products"
+              >
                 <ArrowLeft size={15} /> Continue shopping
               </Link>
             </aside>
