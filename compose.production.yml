@@ -29,6 +29,18 @@ services:
         bind:
           create_host_path: false
 
+  shopping-agent:
+    image: ${IMAGE_PREFIX:?Set IMAGE_PREFIX}-shopping-agent:${IMAGE_TAG:?Set IMAGE_TAG}
+    restart: unless-stopped
+    environment:
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+      DEEPSEEK_MODEL: ${DEEPSEEK_MODEL:-deepseek-flash}
+      DEEPSEEK_BASE_URL: ${DEEPSEEK_BASE_URL:-https://api.deepseek.com}
+      QDRANT_URL: ${QDRANT_URL:-}
+      QDRANT_API_KEY: ${QDRANT_API_KEY:-}
+    volumes:
+      - shopping_model_cache:/home/app/.cache/huggingface
+
   backend:
     image: ${IMAGE_PREFIX:?Set IMAGE_PREFIX}-backend:${IMAGE_TAG:?Set IMAGE_TAG}
     restart: unless-stopped
@@ -65,5 +77,6 @@ services:
 volumes:
   postgres_data:
   redis_data:
+  shopping_model_cache:
   caddy_data:
   caddy_config:

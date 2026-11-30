@@ -1,0 +1,8 @@
+*
+!requirements-shopping.txt
+!src/
+!src/shopping/
+!src/shopping/**
+**/__pycache__/
+**/*.pyc
+**/.pytest_cache/
